@@ -47,12 +47,6 @@
       } catch (e) {
         console.warn('Erro ao carregar histórico');
       }
-    } else {
-      history = [
-        { year: 2025, month: 3, total: 450.75 },
-        { year: 2025, month: 4, total: 620.3 },
-        { year: 2025, month: 5, total: 387.9 },
-      ];
     }
   }
 
@@ -73,10 +67,30 @@
     return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
-  // ----- Cálculo do total atual (soma boughtQuantity * pricePerUnit) -----
+  function parseDecimal(value, maxDecimalPlaces) {
+    const text = String(value).trim();
+    const pattern = new RegExp(`^\\d+(?:[.,]\\d{1,${maxDecimalPlaces}})?$`);
+    return pattern.test(text) ? Number(text.replace(',', '.')) : NaN;
+  }
+
+  function getItemValues(quantityText, priceText) {
+    const quantity = parseDecimal(quantityText, 3);
+    const price = parseDecimal(priceText, 2);
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      Swal.fire({ icon: 'warning', title: 'Quantidade inválida', text: 'Informe uma quantidade maior que zero (até 3 casas decimais).' });
+      return null;
+    }
+    if (!Number.isFinite(price) || price < 0) {
+      Swal.fire({ icon: 'warning', title: 'Valor inválido', text: 'Informe o valor unitário com até 2 casas decimais.' });
+      return null;
+    }
+    return { quantity, price };
+  }
+
+  // ----- Total a pagar por todos os produtos da lista -----
   function calculateTotal() {
     return currentMonth.items.reduce(
-      (sum, item) => (item.bought ? sum + (item.boughtQuantity * (item.pricePerUnit || 0)) : sum),
+      (sum, item) => sum + (item.boughtQuantity * (item.pricePerUnit || 0)),
       0
     );
   }
@@ -122,67 +136,73 @@
   function renderItems() {
     const container = document.getElementById('itemsContainer');
     const totalSpan = document.getElementById('totalAmount');
-
     const itemsToShow = getFilteredAndSortedItems();
+    container.replaceChildren();
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
 
     if (itemsToShow.length === 0) {
-      if (currentMonth.items.length === 0) {
-        container.innerHTML = '<p class="text-muted text-center mb-0">Nenhum item adicionado ainda.</p>';
-      } else {
-        container.innerHTML = '<p class="text-muted text-center mb-0">Nenhum item corresponde à pesquisa.</p>';
-      }
+      const message = currentMonth.items.length === 0
+        ? 'Nenhum item adicionado ainda.'
+        : 'Nenhum item corresponde à pesquisa.';
+      container.appendChild(element('p', 'text-muted text-center mb-0', message));
       totalSpan.textContent = formatCurrency(calculateTotal());
       return;
     }
 
-    let html = '';
-    itemsToShow.forEach((item) => {
-      const checked = item.bought ? 'checked' : '';
-      const boughtClass = item.bought ? 'item-bought' : '';
+    itemsToShow.forEach((item, index) => {
+      const row = element('div', `item-row${item.bought ? ' item-bought' : ''}`);
+      row.dataset.id = item.id;
+      const grid = element('div', 'row align-items-center g-2');
+      row.appendChild(grid);
 
-      let priceControls = '';
-      if (item.bought) {
-        priceControls = `
-          <div class="bought-inputs">
-            <input type="number" class="form-control form-control-sm" step="0.01" min="0" value="${item.boughtQuantity || 0}" data-id="${item.id}" data-field="boughtQuantity" style="width:70px">
-            <span class="mx-1">x</span>
-            <input type="number" class="form-control form-control-sm" step="0.01" min="0" value="${item.pricePerUnit || 0}" data-id="${item.id}" data-field="pricePerUnit" style="width:70px">
-            <span class="item-total">= ${formatCurrency((item.boughtQuantity || 0) * (item.pricePerUnit || 0))}</span>
-          </div>
-        `;
-      } else {
-        priceControls = '<span class="text-muted small">—</span>';
+      const nameColumn = element('div', 'col-12 col-sm-5 col-md-4');
+      nameColumn.appendChild(element('span', 'fw-bold', item.name));
+      grid.appendChild(nameColumn);
+
+      const checkColumn = element('div', 'col-6 col-sm-3 col-md-3');
+      const checkWrapper = element('div', 'form-check');
+      const checkbox = element('input', 'form-check-input item-bought-checkbox');
+      checkbox.type = 'checkbox';
+      checkbox.id = `item-bought-${index}`;
+      checkbox.dataset.id = item.id;
+      checkbox.checked = item.bought;
+      const label = element('label', 'form-check-label', 'Pego');
+      label.htmlFor = checkbox.id;
+      checkWrapper.appendChild(checkbox);
+      checkWrapper.appendChild(label);
+      checkColumn.appendChild(checkWrapper);
+      grid.appendChild(checkColumn);
+
+      const priceColumn = element('div', 'col-6 col-sm-3 col-md-3');
+      const pricing = element('div', 'item-pricing');
+      pricing.appendChild(element('span', 'small', `${String(item.boughtQuantity).replace('.', ',')} × ${formatCurrency(item.pricePerUnit)}`));
+      pricing.appendChild(element('span', 'item-total', `Total: ${formatCurrency(item.boughtQuantity * item.pricePerUnit)}`));
+      priceColumn.appendChild(pricing);
+      grid.appendChild(priceColumn);
+
+      const actions = element('div', 'col-12 col-sm-1 col-md-2 text-end');
+      for (const [action, color, icon, title] of [
+        ['edit-item', 'primary', 'pencil', 'Editar'],
+        ['delete-item', 'danger', 'trash', 'Excluir'],
+      ]) {
+        const button = element('button', `btn btn-sm btn-outline-${color} btn-circle ${action}`);
+        button.type = 'button';
+        button.dataset.id = item.id;
+        button.title = title;
+        button.setAttribute('aria-label', `${title} ${item.name}`);
+        button.appendChild(element('i', `bi bi-${icon}`));
+        actions.appendChild(button);
       }
-
-      html += `
-        <div class="item-row ${boughtClass}" data-id="${item.id}">
-          <div class="row align-items-center g-2">
-            <div class="col-12 col-sm-5 col-md-4">
-              <span class="fw-bold">${item.name}</span>
-            </div>
-            <div class="col-6 col-sm-3 col-md-3">
-              <div class="form-check">
-                <input class="form-check-input item-bought-checkbox" type="checkbox" data-id="${item.id}" ${checked}>
-                <label class="form-check-label">Pego</label>
-              </div>
-            </div>
-            <div class="col-6 col-sm-3 col-md-3">
-              ${priceControls}
-            </div>
-            <div class="col-12 col-sm-1 col-md-2 text-end">
-              <button class="btn btn-sm btn-outline-primary btn-circle edit-item" data-id="${item.id}" title="Editar">
-                <i class="bi bi-pencil"></i>
-              </button>
-              <button class="btn btn-sm btn-outline-danger btn-circle delete-item" data-id="${item.id}" title="Excluir">
-                <i class="bi bi-trash"></i>
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
+      grid.appendChild(actions);
+      container.appendChild(row);
     });
 
-    container.innerHTML = html;
     totalSpan.textContent = formatCurrency(calculateTotal());
   }
 
@@ -197,18 +217,26 @@
       return;
     }
 
-    const sorted = [...history].sort((a, b) => b.year - a.year || b.month - a.month);
+    const sorted = history
+      .map((entry, index) => ({ entry, index }))
+      .sort((a, b) => b.entry.year - a.entry.year || b.entry.month - a.entry.month);
 
     let rows = '';
     let sum = 0;
-    sorted.forEach((entry) => {
+    sorted.forEach(({ entry, index }) => {
       sum += entry.total;
       rows += `
         <tr>
           <td>${formatMonthYear(entry.year, entry.month)}</td>
           <td>${formatCurrency(entry.total)}</td>
           <td class="text-end">
-            <button class="btn btn-sm btn-outline-danger delete-history" data-year="${entry.year}" data-month="${entry.month}">
+            <button class="btn btn-sm btn-outline-primary view-history" data-index="${index}" title="Ver itens" aria-label="Ver itens de ${formatMonthYear(entry.year, entry.month)}">
+              <i class="bi bi-eye"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-secondary export-month-csv" data-index="${index}" title="Exportar CSV do mês" aria-label="Exportar CSV de ${formatMonthYear(entry.year, entry.month)}">
+              <i class="bi bi-filetype-csv"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-danger delete-history" data-index="${index}" title="Excluir" aria-label="Excluir ${formatMonthYear(entry.year, entry.month)}">
               <i class="bi bi-trash"></i>
             </button>
           </td>
@@ -221,8 +249,8 @@
     avgSpan.textContent = formatCurrency(average);
   }
 
-  // ----- Adicionar item (apenas nome) -----
-  function addItem(name) {
+  // ----- Adicionar produto com quantidade e valor unitário -----
+  function addItem(name, quantityText, priceText) {
     if (!name.trim()) {
       Swal.fire({
         icon: 'warning',
@@ -233,21 +261,25 @@
         showConfirmButton: false,
         timer: 3000,
       });
-      return;
+      return false;
     }
+
+    const values = getItemValues(quantityText, priceText);
+    if (!values) return false;
 
     const newItem = {
       id: Date.now() + Math.random().toString(36).substr(2, 5),
       name: name.trim(),
       bought: false,
-      boughtQuantity: 0,
-      pricePerUnit: 0,
+      boughtQuantity: values.quantity,
+      pricePerUnit: values.price,
       createdAt: Date.now(),
       boughtAt: null,
     };
     currentMonth.items.push(newItem);
     saveToStorage();
     renderItems();
+    return true;
   }
 
   // ----- Excluir item com confirmação SweetAlert2 -----
@@ -279,8 +311,8 @@
     });
   }
 
-  // ----- Editar nome do item -----
-  function editItem(id, newName) {
+  // ----- Editar nome, quantidade e valor unitário -----
+  function editItem(id, newName, quantityText, priceText) {
     if (!newName.trim()) {
       Swal.fire({
         icon: 'warning',
@@ -291,11 +323,15 @@
         showConfirmButton: false,
         timer: 3000,
       });
-      return;
+      return false;
     }
+    const values = getItemValues(quantityText, priceText);
+    if (!values) return false;
     const item = currentMonth.items.find((i) => i.id == id);
     if (item) {
       item.name = newName.trim();
+      item.boughtQuantity = values.quantity;
+      item.pricePerUnit = values.price;
       saveToStorage();
       renderItems();
       Swal.fire({
@@ -307,75 +343,25 @@
         showConfirmButton: false,
         timer: 2000,
       });
+      return true;
     }
+    return false;
   }
 
-  // ----- Marcar item como pego (abre modal para valor) -----
+  // ----- Marcar item como pego -----
   function markItemBought(id) {
     const item = currentMonth.items.find((i) => i.id == id);
     if (!item) return;
-
-    // Abrir modal para preencher quantidade e valor
-    document.getElementById('confirmItemId').value = id;
-    document.getElementById('boughtQuantity').value = item.boughtQuantity || 1;
-    document.getElementById('pricePerUnit').value = item.pricePerUnit || 0;
-    document.getElementById('pricePerUnit').focus();
-
-    const modal = new bootstrap.Modal(document.getElementById('confirmBoughtModal'));
-    modal.show();
-  }
-
-  // ----- Confirmar compra (salvar quantidade e valor) -----
-  function confirmBought() {
-    const id = document.getElementById('confirmItemId').value;
-    const quantity = parseFloat(document.getElementById('boughtQuantity').value);
-    const price = parseFloat(document.getElementById('pricePerUnit').value);
-
-    if (isNaN(quantity) || quantity <= 0) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Atenção',
-        text: 'A quantidade deve ser um número positivo.',
-        toast: true,
-        position: 'top-end',
-        showConfirmButton: false,
-        timer: 3000,
-      });
-      return;
-    }
-
-    if (isNaN(price) || price < 0) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Atenção',
-        text: 'O valor deve ser um número válido.',
-        toast: true,
-        position: 'top-end',
-        showConfirmButton: false,
-        timer: 3000,
-      });
-      return;
-    }
-
-    const item = currentMonth.items.find((i) => i.id == id);
-    if (item) {
-      item.bought = true;
-      item.boughtQuantity = quantity;
-      item.pricePerUnit = price;
-      item.boughtAt = Date.now();
-      saveToStorage();
+    if (!Number.isFinite(item.boughtQuantity) || item.boughtQuantity <= 0
+      || !Number.isFinite(item.pricePerUnit) || item.pricePerUnit < 0) {
+      Swal.fire({ icon: 'warning', title: 'Edite o item', text: 'Informe quantidade e valor válidos antes de marcar como pego.' });
       renderItems();
-      bootstrap.Modal.getInstance(document.getElementById('confirmBoughtModal')).hide();
-      Swal.fire({
-        icon: 'success',
-        title: 'Confirmado!',
-        text: `${item.name} marcado como pego.`,
-        toast: true,
-        position: 'top-end',
-        showConfirmButton: false,
-        timer: 2000,
-      });
+      return;
     }
+    item.bought = true;
+    item.boughtAt = Date.now();
+    saveToStorage();
+    renderItems();
   }
 
   // ----- Desmarcar item como pego -----
@@ -383,15 +369,13 @@
     const item = currentMonth.items.find((i) => i.id == id);
     if (item) {
       item.bought = false;
-      item.boughtQuantity = 0;
-      item.pricePerUnit = 0;
       item.boughtAt = null;
       saveToStorage();
       renderItems();
     }
   }
 
-  // ----- Atualizar campos de quantidade e preço em tempo real -----
+  // ----- Atualizar estado de compra -----
   function handleItemChange(e) {
     const target = e.target;
 
@@ -402,51 +386,62 @@
       } else {
         unmarkItemBought(id);
       }
-    } else if (target.classList.contains('form-control-sm')) {
-      const id = target.dataset.id;
-      const field = target.dataset.field;
-      const value = parseFloat(target.value) || 0;
-
-      const item = currentMonth.items.find((i) => i.id == id);
-      if (item) {
-        if (field === 'boughtQuantity') {
-          item.boughtQuantity = value;
-        } else if (field === 'pricePerUnit') {
-          item.pricePerUnit = value;
-        }
-        saveToStorage();
-        renderItems();
-      }
     }
   }
 
   // ----- Arquivar mês -----
-  function archiveMonth() {
+  async function archiveMonth() {
+    const confirmation = await Swal.fire({
+      title: `Arquivar ${formatMonthYear(currentMonth.year, currentMonth.month)}?`,
+      text: 'Os itens serão guardados no histórico e um novo mês será iniciado.',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Arquivar mês',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!confirmation.isConfirmed) return;
+
     const total = calculateTotal();
     const monthEntry = {
       year: currentMonth.year,
       month: currentMonth.month,
-      total: total,
+      total,
+      totalMode: 'allItems',
+      items: currentMonth.items.map((item) => ({ ...item })),
     };
 
-    history.push(monthEntry);
-
-    // Criar novo mês
+    const nextHistory = [...history, monthEntry];
     const nextMonth = new Date(currentMonth.year, currentMonth.month + 1, 1);
-    currentMonth = {
+    const nextCurrentMonth = {
       year: nextMonth.getFullYear(),
       month: nextMonth.getMonth(),
       items: [],
     };
 
-    saveToStorage();
+    // Salvar o histórico antes de limpar o mês atual. Se a segunda gravação falhar,
+    // manter o mês aberto e tentar desfazer a primeira gravação.
+    try {
+      localStorage.setItem('shoppingHistory', JSON.stringify(nextHistory));
+      localStorage.setItem('shoppingCurrentMonth', JSON.stringify(nextCurrentMonth));
+    } catch (error) {
+      try {
+        localStorage.setItem('shoppingHistory', JSON.stringify(history));
+      } catch (rollbackError) {
+        console.error('Não foi possível restaurar o histórico após falha ao arquivar.', rollbackError);
+      }
+      Swal.fire({ icon: 'error', title: 'Não foi possível arquivar', text: 'Verifique o armazenamento do navegador e tente novamente.' });
+      return;
+    }
+
+    history = nextHistory;
+    currentMonth = nextCurrentMonth;
     renderItems();
     renderHistory();
 
     Swal.fire({
       icon: 'success',
       title: 'Mês arquivado!',
-      text: `Total gasto: ${formatCurrency(total)}`,
+      text: `Total do mês: ${formatCurrency(total)}`,
       toast: true,
       position: 'top-end',
       showConfirmButton: false,
@@ -454,8 +449,47 @@
     });
   }
 
+  // ----- Consultar itens de um mês arquivado -----
+  function viewHistoryEntry(index) {
+    const entry = history[index];
+    if (!entry) return;
+
+    document.getElementById('historyDetailsTitle').textContent = formatMonthYear(entry.year, entry.month);
+    const body = document.getElementById('historyDetailsBody');
+    body.replaceChildren();
+
+    const summary = document.createElement('p');
+    summary.className = 'fw-bold mb-3';
+    summary.textContent = `Total do mês: ${formatCurrency(entry.total)}`;
+    body.appendChild(summary);
+
+    if (!Array.isArray(entry.items)) {
+      const message = document.createElement('p');
+      message.textContent = 'Os itens deste mês não foram salvos na versão anterior.';
+      body.appendChild(message);
+    } else if (entry.items.length === 0) {
+      const message = document.createElement('p');
+      message.textContent = 'Nenhum item foi registrado neste mês.';
+      body.appendChild(message);
+    } else {
+      const list = document.createElement('ul');
+      list.className = 'list-group';
+      entry.items.forEach((item) => {
+        const row = document.createElement('li');
+        row.className = 'list-group-item';
+        const amount = `${String(item.boughtQuantity).replace('.', ',')} × ${formatCurrency(item.pricePerUnit)} = ${formatCurrency(item.boughtQuantity * item.pricePerUnit)}`;
+        row.textContent = `${item.name} — ${amount} — ${item.bought ? 'Pego' : 'Não pego'}`;
+        list.appendChild(row);
+      });
+      body.appendChild(list);
+    }
+
+    new bootstrap.Modal(document.getElementById('historyDetailsModal')).show();
+  }
+
   // ----- Deletar entrada do histórico -----
-  function deleteHistoryEntry(year, month) {
+  function deleteHistoryEntry(index) {
+    if (!history[index]) return;
     Swal.fire({
       title: 'Remover registro?',
       text: 'Esta ação não pode ser desfeita.',
@@ -467,7 +501,7 @@
       cancelButtonText: 'Cancelar',
     }).then((result) => {
       if (result.isConfirmed) {
-        history = history.filter((entry) => !(entry.year === year && entry.month === month));
+        history.splice(index, 1);
         saveToStorage();
         renderHistory();
         Swal.fire({
@@ -483,7 +517,19 @@
     });
   }
 
-  // ----- Exportar histórico para CSV (com table-hover para Excel) -----
+  function downloadFile(contents, type, filename) {
+    const blob = new Blob([contents], { type });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ----- Exportar totais numéricos para planilhas em pt-BR -----
   function exportHistoryToCSV() {
     if (history.length === 0) {
       Swal.fire({
@@ -500,31 +546,19 @@
 
     const sorted = [...history].sort((a, b) => b.year - a.year || b.month - a.month);
 
-    // Cabeçalho
-    let csv = 'Mês/Ano,Total Gasto\n';
-
-    // Dados
+    const rows = ['Mês/Ano;Total do mês'];
     sorted.forEach((entry) => {
       const monthYear = formatMonthYear(entry.year, entry.month);
       const total = entry.total.toFixed(2).replace('.', ',');
-      csv += `"${monthYear}","R$ ${total}"\n`;
+      rows.push(`${monthYear};${total}`);
     });
 
-    // Média
     const sum = history.reduce((acc, entry) => acc + entry.total, 0);
     const average = (sum / history.length).toFixed(2).replace('.', ',');
-    csv += `"Média geral","R$ ${average}"\n`;
+    rows.push(`Média geral;${average}`);
 
-    // Criar blob e download
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `historico-compras-${new Date().toISOString().split('T')[0]}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const date = new Date().toISOString().split('T')[0];
+    downloadFile(`\uFEFF${rows.join('\r\n')}\r\n`, 'text/csv;charset=utf-8', `historico-compras-${date}.csv`);
 
     Swal.fire({
       icon: 'success',
@@ -537,15 +571,145 @@
     });
   }
 
-  // ----- Alternar tema claro/escuro -----
-  function initThemeToggle() {
-    const btn = document.getElementById('themeToggle');
-    const html = document.documentElement;
-    btn.addEventListener('click', () => {
-      const current = html.getAttribute('data-bs-theme');
-      const newTheme = current === 'light' ? 'dark' : 'light';
-      html.setAttribute('data-bs-theme', newTheme);
-    });
+  function csvText(value) {
+    const text = String(value);
+    const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+
+  function csvNumber(value) {
+    return value.toFixed(2).replace('.', ',');
+  }
+
+  function exportMonthToCSV(index) {
+    const entry = history[index];
+    if (!entry) return;
+
+    const rows = ['Produto;Quantidade;Valor unitário (R$);Subtotal (R$);Pego;Incluído no total (R$)'];
+    if (Array.isArray(entry.items)) {
+      entry.items.forEach((item) => {
+        const subtotal = item.boughtQuantity * item.pricePerUnit;
+        const included = entry.totalMode === 'allItems' || item.bought ? subtotal : 0;
+        rows.push([
+          csvText(item.name),
+          String(item.boughtQuantity).replace('.', ','),
+          csvNumber(item.pricePerUnit),
+          csvNumber(subtotal),
+          item.bought ? 'Sim' : 'Não',
+          csvNumber(included),
+        ].join(';'));
+      });
+    } else {
+      rows.push('"Detalhes indisponíveis na versão anterior";;;;;');
+    }
+    rows.push(`Total do mês;;;;;${csvNumber(entry.total)}`);
+    const month = `${entry.year}-${String(entry.month + 1).padStart(2, '0')}`;
+    downloadFile(`\uFEFF${rows.join('\r\n')}\r\n`, 'text/csv;charset=utf-8', `compras-${month}.csv`);
+  }
+
+  async function exportHistoryToExcel() {
+    if (history.length === 0) {
+      Swal.fire({ icon: 'info', title: 'Sem dados', text: 'Arquive um mês antes de exportar para Excel.' });
+      return;
+    }
+    if (typeof ExcelJS === 'undefined' || typeof MercadinhoExcel === 'undefined') {
+      Swal.fire({ icon: 'error', title: 'Excel indisponível', text: 'Não foi possível carregar o gerador de planilhas. Verifique a conexão e tente novamente.' });
+      return;
+    }
+    try {
+      const workbook = MercadinhoExcel.createWorkbook(history, ExcelJS);
+      const buffer = await workbook.xlsx.writeBuffer();
+      const date = new Date().toISOString().split('T')[0];
+      downloadFile(buffer, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `compras-mensais-${date}.xlsx`);
+    } catch (error) {
+      console.error('Erro ao gerar planilha Excel.', error);
+      Swal.fire({ icon: 'error', title: 'Falha na exportação', text: 'Não foi possível gerar a planilha Excel.' });
+    }
+  }
+
+  // ----- Backup completo da lista atual e do histórico -----
+  function exportBackup() {
+    const backup = {
+      format: 'mercadinho-do-mes',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      currentMonth,
+      history,
+    };
+    const date = new Date().toISOString().split('T')[0];
+    downloadFile(JSON.stringify(backup, null, 2), 'application/json;charset=utf-8', `backup-mercadinho-${date}.json`);
+  }
+
+  function isValidBackup(backup) {
+    const validMonth = (month) => month && Number.isInteger(month.year)
+      && Number.isInteger(month.month) && month.month >= 0 && month.month <= 11;
+    const validItem = (item) => item && (typeof item.id === 'string' || typeof item.id === 'number')
+      && typeof item.name === 'string' && typeof item.bought === 'boolean'
+      && Number.isFinite(item.boughtQuantity) && item.boughtQuantity >= 0
+      && Number.isFinite(item.pricePerUnit) && item.pricePerUnit >= 0;
+
+    return backup && backup.format === 'mercadinho-do-mes' && backup.version === 1
+      && validMonth(backup.currentMonth) && Array.isArray(backup.currentMonth.items)
+      && backup.currentMonth.items.every(validItem)
+      && Array.isArray(backup.history)
+      && backup.history.every((entry) => validMonth(entry)
+        && Number.isFinite(entry.total) && entry.total >= 0
+        && (entry.items === undefined || (Array.isArray(entry.items) && entry.items.every(validItem))));
+  }
+
+  async function importBackup() {
+    const input = document.getElementById('backupFileInput');
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    try {
+      const backup = JSON.parse(await file.text());
+      if (!isValidBackup(backup)) throw new Error('Arquivo de backup inválido ou incompatível.');
+
+      const confirmation = await Swal.fire({
+        title: 'Restaurar backup?',
+        text: 'A lista atual e o histórico serão substituídos pelos dados deste arquivo.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Restaurar',
+        cancelButtonText: 'Cancelar',
+      });
+      if (!confirmation.isConfirmed) return;
+
+      const previousCurrent = localStorage.getItem('shoppingCurrentMonth');
+      const previousHistory = localStorage.getItem('shoppingHistory');
+      try {
+        localStorage.setItem('shoppingHistory', JSON.stringify(backup.history));
+        localStorage.setItem('shoppingCurrentMonth', JSON.stringify(backup.currentMonth));
+      } catch (error) {
+        for (const [key, value] of [
+          ['shoppingHistory', previousHistory],
+          ['shoppingCurrentMonth', previousCurrent],
+        ]) {
+          try {
+            if (value === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, value);
+          } catch (rollbackError) {
+            console.error(`Não foi possível restaurar ${key}.`, rollbackError);
+          }
+        }
+        throw new Error('Não foi possível salvar o backup no navegador.');
+      }
+
+      currentMonth = backup.currentMonth;
+      history = backup.history;
+      currentSearch = '';
+      currentSort = 'default';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('sortSelect').value = 'default';
+      renderItems();
+      renderHistory();
+      Swal.fire({ icon: 'success', title: 'Backup restaurado!' });
+    } catch (error) {
+      Swal.fire({ icon: 'error', title: 'Falha ao restaurar', text: error.message });
+    } finally {
+      input.value = '';
+    }
   }
 
   // ----- Inicialização -----
@@ -554,17 +718,17 @@
     renderItems();
     renderHistory();
 
-    // Event listeners para adicionar item
-    document.getElementById('addItemBtn').addEventListener('click', () => {
+    // Enviar produto pelo botão ou pela tecla Enter
+    document.getElementById('addItemForm').addEventListener('submit', (event) => {
+      event.preventDefault();
       const nameInput = document.getElementById('newItemName');
-      addItem(nameInput.value);
-      nameInput.value = '';
-      nameInput.focus();
-    });
-
-    document.getElementById('newItemName').addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        document.getElementById('addItemBtn').click();
+      const quantityInput = document.getElementById('newItemQuantity');
+      const priceInput = document.getElementById('newItemPrice');
+      if (addItem(nameInput.value, quantityInput.value, priceInput.value)) {
+        nameInput.value = '';
+        quantityInput.value = '1';
+        priceInput.value = '';
+        nameInput.focus();
       }
     });
 
@@ -597,6 +761,8 @@
         if (item) {
           document.getElementById('editItemId').value = id;
           document.getElementById('editItemName').value = item.name;
+          document.getElementById('editItemQuantity').value = String(item.boughtQuantity).replace('.', ',');
+          document.getElementById('editItemPrice').value = item.pricePerUnit.toFixed(2).replace('.', ',');
           const modal = new bootstrap.Modal(document.getElementById('editItemModal'));
           modal.show();
         }
@@ -607,28 +773,38 @@
     document.getElementById('saveEditBtn').addEventListener('click', () => {
       const id = document.getElementById('editItemId').value;
       const newName = document.getElementById('editItemName').value;
-      editItem(id, newName);
-      bootstrap.Modal.getInstance(document.getElementById('editItemModal')).hide();
+      const quantity = document.getElementById('editItemQuantity').value;
+      const price = document.getElementById('editItemPrice').value;
+      if (editItem(id, newName, quantity, price)) {
+        bootstrap.Modal.getInstance(document.getElementById('editItemModal')).hide();
+      }
     });
-
-    // Confirmar compra (modal)
-    document.getElementById('confirmBoughtBtn').addEventListener('click', confirmBought);
 
     // Arquivar mês
     document.getElementById('archiveMonthBtn').addEventListener('click', archiveMonth);
 
-    // Histórico: exclusão
+    // Histórico: consulta, exportação mensal e exclusão
     document.getElementById('historyBody').addEventListener('click', (e) => {
-      const btn = e.target.closest('button.delete-history');
+      const btn = e.target.closest('button.view-history, button.export-month-csv, button.delete-history');
       if (btn) {
-        const year = parseInt(btn.dataset.year);
-        const month = parseInt(btn.dataset.month);
-        deleteHistoryEntry(year, month);
+        const index = Number(btn.dataset.index);
+        if (btn.classList.contains('view-history')) {
+          viewHistoryEntry(index);
+        } else if (btn.classList.contains('export-month-csv')) {
+          exportMonthToCSV(index);
+        } else {
+          deleteHistoryEntry(index);
+        }
       }
     });
 
     document.getElementById('exportHistoryBtn').addEventListener('click', exportHistoryToCSV);
+    document.getElementById('exportExcelBtn').addEventListener('click', exportHistoryToExcel);
+    document.getElementById('exportBackupBtn').addEventListener('click', exportBackup);
+    document.getElementById('importBackupBtn').addEventListener('click', () => {
+      document.getElementById('backupFileInput').click();
+    });
+    document.getElementById('backupFileInput').addEventListener('change', importBackup);
 
-    initThemeToggle();
   });
 })();

@@ -27,21 +27,14 @@
   background-color: var(--item-row-bought-dark);
 }
 
-.bought-inputs {
+.item-pricing {
   display: flex;
-  gap: 0.25rem;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.bought-inputs input {
-  max-width: 80px;
+  flex-direction: column;
+  gap: 0.125rem;
 }
 
 .item-total {
   font-weight: 600;
-  min-width: 70px;
-  text-align: right;
 }
 
 .history-table th,
@@ -63,7 +56,24 @@
   .item-row .row {
     --bs-gutter-y: 0.5rem;
   }
-  .bought-inputs input {
-    max-width: 100%;
-  }
+}
+
+.support-content {
+  max-width: 680px;
+}
+
+.support-qr {
+  display: block;
+  width: min(100%, 300px);
+  height: auto;
+  margin-inline: auto;
+  padding: 0.5rem;
+  background: #fff;
+  border-radius: 0.75rem;
+}
+
+.support-pix-key {
+  overflow-wrap: anywhere;
+  user-select: all;
+  font-size: 0.95rem;
 }

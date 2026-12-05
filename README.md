@@ -4,20 +4,20 @@
 
 Sistema dinâmico e responsivo para gerenciar compras mensais de supermercado com controle de gastos, histórico e exportação para CSV/Excel.
 
+Use gratuitamente em [raphaeltw.github.io/mercadinho_do_mes](https://raphaeltw.github.io/mercadinho_do_mes/). Não é necessário criar uma conta: a lista e o histórico ficam no navegador utilizado.
+
 ## ✨ Principais Melhorias
 
-### 1. **Formulário Simplificado**
-- Usuário insere apenas o **nome do item**
-- Sem necessidade de preencher quantidade planejada ou unidade
-- Interface limpa e intuitiva
+### 1. **Produto com Quantidade e Valor**
+- Ao adicionar, informe o nome do produto, a quantidade e o valor unitário
+- Cada linha mostra o valor unitário e o subtotal (`quantidade × valor unitário`)
+- É possível cadastrar o mesmo produto novamente com outro valor unitário
 
-### 2. **Obrigatoriedade de Valor ao Marcar como Pego**
-- Ao marcar um item como "Pego", abre um **modal de confirmação**
-- Usuário **obrigatoriamente** preenche:
-  - **Quantidade** comprada
-  - **Valor unitário** (R$)
-- Soma automática: `quantidade × valor = total do item`
-- Se houver múltiplas compras do mesmo item, os valores são **somados automaticamente**
+### 2. **Total a Pagar**
+- Cada produto mostra quantidade, valor unitário e subtotal
+- O total a pagar soma todos os subtotais da lista, inclusive itens ainda não marcados como "Pego"
+- "Pego" acompanha o andamento da compra sem alterar o valor a pagar
+- Ao arquivar, o total do mês e os itens ficam no histórico; a lista atual é limpa
 
 ### 3. **Visual Aprimorado**
 - Itens marcados como "Pego" ganham **fundo verde bem leve**
@@ -25,9 +25,11 @@ Sistema dinâmico e responsivo para gerenciar compras mensais de supermercado co
 - Tema claro/escuro totalmente suportado
 - Interface totalmente **responsiva** (mobile, tablet, desktop)
 
-### 4. **Exportação para Excel Melhorada**
-- CSV exportado com **table-hover** nativo do Excel
-- Formatação adequada para visualização em planilhas
+### 4. **Exportação e Backup**
+- CSV com valores numéricos, separador `;` e vírgula decimal para planilhas em pt-BR
+- CSV com os totais de todos os meses e CSV de cada mês com seus produtos
+- Excel com resumo mensal, uma aba por mês, filtros e fórmulas que recalculam subtotais ao editar quantidade ou preço
+- Backup JSON com a lista atual e todo o histórico, incluindo os itens dos meses arquivados
 - Inclui média geral de gastos
 - Datas formatadas em português
 
@@ -35,28 +37,30 @@ Sistema dinâmico e responsivo para gerenciar compras mensais de supermercado co
 - **HTML5** semântico
 - **CSS3** com variáveis CSS e temas
 - **Bootstrap 5.3** para responsividade
-- **JavaScript Vanilla** (sem dependências externas)
+- **JavaScript Vanilla** com bibliotecas carregadas por CDN
 - **SweetAlert2** para confirmações elegantes
+- **ExcelJS** para gerar arquivos `.xlsx`
 - **LocalStorage** para persistência de dados
+
+### 6. **Apoio ao projeto**
+- A página [Apoiar o projeto](https://raphaeltw.github.io/mercadinho_do_mes/apoio.html) mostra o QR Code e a chave Pix para contribuições voluntárias
+- O uso da lista continua gratuito, independentemente de contribuição
 
 ## 🚀 Como Usar
 
 ### Adicionar Item
-1. Digite o nome do item no campo de entrada
+1. Digite o nome do produto, a quantidade e o valor unitário
 2. Clique em "Adicionar" ou pressione Enter
-3. O item aparece na lista como "não pego"
+3. O item aparece na lista com valor unitário e subtotal, ainda como "não pego"
 
 ### Marcar Item como Pego
 1. Clique no checkbox "Pego" ao lado do item
-2. Um modal abrirá solicitando:
-   - **Quantidade**: quantidade comprada
-   - **Valor Unitário**: preço por unidade
-3. Clique em "Confirmar"
-4. O item ficará com fundo verde claro e mostrará o total
+2. O item fica marcado como comprado; o total a pagar continua somando toda a lista
+3. Para outra compra do mesmo produto a outro preço, adicione uma nova linha
 
 ### Editar Item
 1. Clique no ícone de lápis ao lado do item
-2. Altere o nome
+2. Altere o nome, a quantidade ou o valor unitário
 3. Clique em "Salvar"
 
 ### Excluir Item
@@ -72,13 +76,28 @@ Sistema dinâmico e responsivo para gerenciar compras mensais de supermercado co
 
 ### Arquivar Mês
 1. Clique em "Arquivar mês e começar novo"
-2. O total será adicionado ao histórico
-3. Um novo mês será iniciado
+2. Confirme o arquivamento
+3. O total e uma cópia dos itens serão guardados no histórico, e um novo mês será iniciado
+
+### Consultar Mês Arquivado
+1. Clique no ícone de olho ao lado do mês no histórico
+2. Consulte os itens comprados, suas quantidades e preços, além dos itens não pegos
+
+Registros criados antes desta versão mostram apenas o total, pois os itens não foram salvos na época.
 
 ### Exportar Histórico
-1. Clique em "Exportar para CSV" na seção de histórico
-2. Um arquivo será baixado com todos os meses arquivados
-3. Abra no Excel com table-hover nativo
+1. Clique em "CSV do histórico" para baixar os totais dos meses e a média geral
+2. Clique no ícone CSV ao lado de um mês para baixar seus produtos, quantidades, valores e total
+3. Clique em "Exportar Excel" para baixar uma pasta de trabalho com resumo e abas mensais
+
+No Excel, filtre os produtos e edite quantidade ou valor unitário. Os subtotais e totais são fórmulas. Meses antigos que não guardaram itens mostram apenas o total registrado.
+
+### Fazer e Restaurar Backup
+1. Clique em "Baixar backup" para salvar um arquivo JSON com o mês atual e o histórico completo
+2. Para recuperar os dados, clique em "Restaurar backup" e selecione esse arquivo
+3. Confira a confirmação: a restauração substitui a lista atual e o histórico deste navegador
+
+Os CSVs servem para analisar os totais e os produtos arquivados. Use o backup JSON para preservar e restaurar todos os dados, inclusive a lista atual.
 
 ## 📊 Estrutura de Dados
 
@@ -88,8 +107,8 @@ Sistema dinâmico e responsivo para gerenciar compras mensais de supermercado co
   id: "unique-id",
   name: "Nome do Item",
   bought: false,
-  boughtQuantity: 0,
-  pricePerUnit: 0,
+  boughtQuantity: 2,
+  pricePerUnit: 5.50,
   createdAt: timestamp,
   boughtAt: null
 }
@@ -107,8 +126,7 @@ Sistema dinâmico e responsivo para gerenciar compras mensais de supermercado co
 ### Histórico
 ```javascript
 [
-  { year: 2025, month: 3, total: 450.75 },
-  { year: 2025, month: 4, total: 620.30 }
+  { year: 2025, month: 3, total: 450.75, totalMode: "allItems", items: [...] }
 ]
 ```
 
@@ -144,7 +162,9 @@ Todos os dados são salvos em **LocalStorage** do navegador:
 2. Abra `index.html` em um navegador moderno
 3. Comece a usar!
 
-Não requer servidor ou instalação de dependências.
+Não requer servidor ou instalação de dependências. As bibliotecas carregadas por CDN exigem conexão com a internet.
+
+Para executar os testes automatizados, use `node --test tests/*.test.cjs`.
 
 ## 📝 Notas
 
