@@ -83,6 +83,13 @@ Use gratuitamente em [raphaeltw.github.io/mercadinho_do_mes](https://raphaeltw.g
 1. Clique no ícone de olho ao lado do mês no histórico
 2. Consulte os itens comprados, suas quantidades e preços, além dos itens não pegos
 
+### Ver gráfico de gastos
+1. Clique em "Gráfico de gastos", ao lado de "Arquivar mês e começar novo"
+2. Compare os totais arquivados em barras, por mês, do mais antigo ao mais recente
+3. Clique em "Voltar ao histórico" para consultar, exportar ou excluir registros na tabela
+
+Se houver mais de um registro no mesmo mês, o gráfico soma seus totais em uma única barra. Ele é atualizado após arquivar, excluir ou restaurar dados.
+
 Registros criados antes desta versão mostram apenas o total, pois os itens não foram salvos na época.
 
 ### Exportar Histórico

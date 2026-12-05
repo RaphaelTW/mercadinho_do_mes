@@ -11,6 +11,8 @@
   // Estado da interface
   let currentSort = 'default'; // 'default', 'boughtLast', 'alphabetical'
   let currentSearch = '';
+  let showingHistoryChart = false;
+  let spendingChart = null;
 
   // ----- Inicialização (carregar do localStorage) -----
   function loadFromStorage() {
@@ -206,6 +208,102 @@
     totalSpan.textContent = formatCurrency(calculateTotal());
   }
 
+  // ----- Visualizar os totais arquivados por mês -----
+  function renderSpendingChart() {
+    if (!showingHistoryChart) return;
+
+    if (spendingChart) {
+      spendingChart.destroy();
+      spendingChart = null;
+    }
+
+    const message = document.getElementById('historyChartMessage');
+    const container = document.getElementById('historyChartContainer');
+    const accessibleData = document.getElementById('historyChartAccessibleData');
+    accessibleData.replaceChildren();
+
+    if (history.length === 0) {
+      message.textContent = 'Nenhum mês arquivado para mostrar no gráfico.';
+      message.hidden = false;
+      container.hidden = true;
+      return;
+    }
+
+    if (typeof Chart === 'undefined') {
+      message.textContent = 'Não foi possível carregar o gráfico. Confira a conexão e tente novamente.';
+      message.hidden = false;
+      container.hidden = true;
+      return;
+    }
+
+    const monthlyTotals = new Map();
+    history.forEach((entry) => {
+      const key = `${entry.year}-${entry.month}`;
+      const month = monthlyTotals.get(key) || { year: entry.year, month: entry.month, total: 0 };
+      month.total += entry.total;
+      monthlyTotals.set(key, month);
+    });
+    const months = [...monthlyTotals.values()]
+      .sort((a, b) => a.year - b.year || a.month - b.month);
+
+    months.forEach((month) => {
+      const item = document.createElement('li');
+      item.textContent = `${formatMonthYear(month.year, month.month)}: ${formatCurrency(month.total)}`;
+      accessibleData.appendChild(item);
+    });
+
+    message.hidden = true;
+    container.hidden = false;
+    spendingChart = new Chart(document.getElementById('monthlySpendingChart'), {
+      type: 'bar',
+      data: {
+        labels: months.map((month) => formatMonthYear(month.year, month.month)),
+        datasets: [{
+          label: 'Gastos do mês',
+          data: months.map((month) => month.total),
+          backgroundColor: '#0d6efd',
+          borderRadius: 5,
+          maxBarThickness: 64,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        locale: 'pt-BR',
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (context) => formatCurrency(context.parsed.y) } },
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { callback: (value) => formatCurrency(Number(value)), color: '#6c757d' },
+            grid: { color: 'rgba(108, 117, 125, 0.18)' },
+          },
+          x: { ticks: { color: '#6c757d' }, grid: { display: false } },
+        },
+      },
+    });
+  }
+
+  function toggleHistoryChart() {
+    showingHistoryChart = !showingHistoryChart;
+    document.getElementById('historyTableView').hidden = showingHistoryChart;
+    document.getElementById('historyChartView').hidden = !showingHistoryChart;
+    document.getElementById('historyViewTitle').textContent = showingHistoryChart
+      ? 'Gráfico de gastos mensais' : 'Histórico mensal';
+    document.getElementById('toggleHistoryChartLabel').textContent = showingHistoryChart
+      ? 'Voltar ao histórico' : 'Gráfico de gastos';
+    document.getElementById('toggleHistoryChartBtn').setAttribute('aria-pressed', String(showingHistoryChart));
+
+    if (showingHistoryChart) {
+      renderSpendingChart();
+    } else if (spendingChart) {
+      spendingChart.destroy();
+      spendingChart = null;
+    }
+  }
+
   // ----- Atualizar tabela de histórico e média -----
   function renderHistory() {
     const tbody = document.getElementById('historyBody');
@@ -214,6 +312,7 @@
     if (history.length === 0) {
       tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">Nenhum mês arquivado.</td></tr>';
       avgSpan.textContent = formatCurrency(0);
+      renderSpendingChart();
       return;
     }
 
@@ -247,6 +346,7 @@
     tbody.innerHTML = rows;
     const average = history.length > 0 ? sum / history.length : 0;
     avgSpan.textContent = formatCurrency(average);
+    renderSpendingChart();
   }
 
   // ----- Adicionar produto com quantidade e valor unitário -----
@@ -782,6 +882,7 @@
 
     // Arquivar mês
     document.getElementById('archiveMonthBtn').addEventListener('click', archiveMonth);
+    document.getElementById('toggleHistoryChartBtn').addEventListener('click', toggleHistoryChart);
 
     // Histórico: consulta, exportação mensal e exclusão
     document.getElementById('historyBody').addEventListener('click', (e) => {

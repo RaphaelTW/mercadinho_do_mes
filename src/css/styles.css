@@ -42,6 +42,12 @@
   vertical-align: middle;
 }
 
+.history-chart-container {
+  position: relative;
+  width: 100%;
+  height: clamp(260px, 45vh, 420px);
+}
+
 .btn-circle {
   border-radius: 50%;
   width: 38px;

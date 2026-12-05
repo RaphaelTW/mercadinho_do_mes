@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'index.js'), 'utf8');
 
-function openApp({ current, history = [], confirmArchive = true, confirmRestore = true, failCurrentSave = false, excelRuntime = {} }) {
+function openApp({ current, history = [], confirmArchive = true, confirmRestore = true, failCurrentSave = false, excelRuntime = {}, chartRuntime = {} }) {
   const storage = new Map([
     ['shoppingCurrentMonth', JSON.stringify(current)],
     ['shoppingHistory', JSON.stringify(history)],
@@ -88,7 +88,7 @@ function openApp({ current, history = [], confirmArchive = true, confirmRestore 
     },
   };
 
-  vm.runInNewContext(script, { document, localStorage, Swal, bootstrap, console, Date, Blob, URL, setTimeout: (callback) => callback(), ...excelRuntime });
+  vm.runInNewContext(script, { document, localStorage, Swal, bootstrap, console, Date, Blob, URL, setTimeout: (callback) => callback(), ...excelRuntime, ...chartRuntime });
   onReady();
   document.getElementById('newItemName');
   document.getElementById('newItemQuantity');
@@ -104,6 +104,59 @@ const current = {
     { id: '2', name: 'Feijão', bought: false, boughtQuantity: 0, pricePerUnit: 0, createdAt: 3, boughtAt: null },
   ],
 };
+
+test('gráfico agrupa os gastos por mês e permite voltar à tabela', () => {
+  const charts = [];
+  let destroyed = 0;
+  class Chart {
+    constructor(canvas, config) { charts.push({ canvas, config }); }
+    destroy() { destroyed += 1; }
+  }
+  const app = openApp({
+    current,
+    history: [
+      { year: 2026, month: 10, total: 12.5 },
+      { year: 2025, month: 2, total: 20 },
+      { year: 2026, month: 10, total: 7.5 },
+    ],
+    chartRuntime: { Chart },
+  });
+
+  app.elements.get('toggleHistoryChartBtn').click();
+  assert.equal(app.elements.get('historyTableView').hidden, true);
+  assert.equal(app.elements.get('historyChartView').hidden, false);
+  assert.equal(app.elements.get('toggleHistoryChartLabel').textContent, 'Voltar ao histórico');
+  assert.equal(app.elements.get('toggleHistoryChartBtn').attributes['aria-pressed'], 'true');
+  assert.equal(charts[0].config.type, 'bar');
+  assert.deepEqual(Array.from(charts[0].config.data.datasets[0].data), [20, 20]);
+  assert.match(charts[0].config.data.labels[0], /Março de 2025/);
+  assert.match(charts[0].config.data.labels[1], /Novembro de 2026/);
+  assert.match(app.elements.get('historyChartAccessibleData').children[1].textContent, /R\$\s20,00/);
+
+  app.elements.get('toggleHistoryChartBtn').click();
+  assert.equal(app.elements.get('historyTableView').hidden, false);
+  assert.equal(app.elements.get('historyChartView').hidden, true);
+  assert.equal(app.elements.get('toggleHistoryChartLabel').textContent, 'Gráfico de gastos');
+  assert.equal(destroyed, 1);
+});
+
+test('gráfico vazio orienta o usuário e atualiza após arquivar', async () => {
+  const charts = [];
+  class Chart {
+    constructor(canvas, config) { charts.push(config); }
+    destroy() {}
+  }
+  const app = openApp({ current, chartRuntime: { Chart } });
+  app.elements.get('toggleHistoryChartBtn').click();
+  assert.equal(app.elements.get('historyChartContainer').hidden, true);
+  assert.match(app.elements.get('historyChartMessage').textContent, /Nenhum mês arquivado/);
+  assert.equal(charts.length, 0);
+
+  await app.elements.get('archiveMonthBtn').click();
+  assert.equal(app.elements.get('historyChartContainer').hidden, false);
+  assert.equal(app.elements.get('historyChartMessage').hidden, true);
+  assert.deepEqual(Array.from(charts[0].data.datasets[0].data), [10]);
+});
 
 test('arquiva os itens e permite consultar a lista após recarregar', async () => {
   const app = openApp({ current });

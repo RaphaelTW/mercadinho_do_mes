@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## v4.5.94 — 2026-12-05
+
+- Incluído gráfico de barras dos gastos mensais com Chart.js, acessível pelo botão ao lado de "Arquivar mês e começar novo".
+- A visualização soma registros do mesmo mês, acompanha alterações no histórico e permite voltar à tabela.
+
 ## v4.5.92 — 2026-12-05
 
 - A lista inicia sem gastos fictícios e mostra preço unitário, quantidade, subtotal por produto e total a pagar.
