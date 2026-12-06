@@ -27,7 +27,7 @@
         currentMonth.items.forEach(item => {
           if (item.bought === undefined) item.bought = false;
           if (item.boughtQuantity === undefined) item.boughtQuantity = 0;
-          if (item.pricePerUnit === undefined) item.pricePerUnit = 0;
+          if (item.pricePerUnit === undefined) item.pricePerUnit = null;
           if (item.createdAt === undefined) item.createdAt = Date.now();
           if (item.boughtAt === undefined) item.boughtAt = null;
         });
@@ -84,12 +84,12 @@
 
   function getItemValues(quantityText, priceText) {
     const quantity = parseDecimal(quantityText, 3);
-    const price = parseDecimal(priceText, 2);
+    const price = String(priceText).trim() === '' ? null : parseDecimal(priceText, 2);
     if (!Number.isFinite(quantity) || quantity <= 0) {
       Swal.fire({ icon: 'warning', title: 'Quantidade inválida', text: 'Informe uma quantidade maior que zero (até 3 casas decimais).' });
       return null;
     }
-    if (!Number.isFinite(price) || price < 0) {
+    if (price !== null && (!Number.isFinite(price) || price < 0)) {
       Swal.fire({ icon: 'warning', title: 'Valor inválido', text: 'Informe o valor unitário com até 2 casas decimais.' });
       return null;
     }
@@ -99,9 +99,21 @@
   // ----- Total a pagar por todos os produtos da lista -----
   function calculateTotal() {
     return currentMonth.items.reduce(
-      (sum, item) => sum + (item.boughtQuantity * (item.pricePerUnit || 0)),
+      (sum, item) => sum + (item.boughtQuantity * (Number.isFinite(item.pricePerUnit) ? item.pricePerUnit : 0)),
       0
     );
+  }
+
+  function countPendingPrices() {
+    return currentMonth.items.filter((item) => !Number.isFinite(item.pricePerUnit)).length;
+  }
+
+  function renderTotal() {
+    const pending = countPendingPrices();
+    document.getElementById('totalAmount').textContent = formatCurrency(calculateTotal());
+    document.getElementById('totalLabel').textContent = pending ? 'Total informado:' : 'Total a pagar:';
+    document.getElementById('pendingPricesMessage').textContent = pending
+      ? `${pending} ${pending === 1 ? 'produto sem preço' : 'produtos sem preço'}. O total ainda pode mudar.` : '';
   }
 
   // ----- Funções de filtro e ordenação -----
@@ -144,7 +156,6 @@
   // ----- Atualizar interface da lista de itens e total -----
   function renderItems() {
     const container = document.getElementById('itemsContainer');
-    const totalSpan = document.getElementById('totalAmount');
     const itemsToShow = getFilteredAndSortedItems();
     container.replaceChildren();
 
@@ -160,7 +171,7 @@
         ? 'Nenhum item adicionado ainda.'
         : 'Nenhum item corresponde à pesquisa.';
       container.appendChild(element('p', 'text-muted text-center mb-0', message));
-      totalSpan.textContent = formatCurrency(calculateTotal());
+      renderTotal();
       return;
     }
 
@@ -190,8 +201,10 @@
 
       const priceColumn = element('div', 'col-6 col-sm-3 col-md-3');
       const pricing = element('div', 'item-pricing');
-      pricing.appendChild(element('span', 'small', `${String(item.boughtQuantity).replace('.', ',')} × ${formatCurrency(item.pricePerUnit)}`));
-      pricing.appendChild(element('span', 'item-total', `Total: ${formatCurrency(item.boughtQuantity * item.pricePerUnit)}`));
+      const hasPrice = Number.isFinite(item.pricePerUnit);
+      pricing.appendChild(element('span', 'small', `${String(item.boughtQuantity).replace('.', ',')} × ${hasPrice ? formatCurrency(item.pricePerUnit) : 'preço pendente'}`));
+      pricing.appendChild(element('span', 'item-total', hasPrice
+        ? `Total: ${formatCurrency(item.boughtQuantity * item.pricePerUnit)}` : 'Total: pendente'));
       priceColumn.appendChild(pricing);
       grid.appendChild(priceColumn);
 
@@ -212,7 +225,7 @@
       container.appendChild(row);
     });
 
-    totalSpan.textContent = formatCurrency(calculateTotal());
+    renderTotal();
   }
 
   // ----- Visualizar os totais arquivados por mês -----
@@ -460,9 +473,8 @@
   function markItemBought(id) {
     const item = currentMonth.items.find((i) => i.id == id);
     if (!item) return;
-    if (!Number.isFinite(item.boughtQuantity) || item.boughtQuantity <= 0
-      || !Number.isFinite(item.pricePerUnit) || item.pricePerUnit < 0) {
-      Swal.fire({ icon: 'warning', title: 'Edite o item', text: 'Informe quantidade e valor válidos antes de marcar como pego.' });
+    if (!Number.isFinite(item.boughtQuantity) || item.boughtQuantity <= 0) {
+      Swal.fire({ icon: 'warning', title: 'Edite o item', text: 'Informe uma quantidade válida antes de marcar como pego.' });
       renderItems();
       return;
     }
@@ -502,9 +514,12 @@
     const today = new Date();
     const archiveYear = today.getFullYear();
     const archiveMonthIndex = today.getMonth();
+    const pending = countPendingPrices();
     const confirmation = await Swal.fire({
       title: `Arquivar ${formatMonthYear(archiveYear, archiveMonthIndex)}?`,
-      text: 'Os itens serão guardados no histórico e a lista atual será limpa.',
+      text: pending
+        ? `${pending} ${pending === 1 ? 'produto está sem preço' : 'produtos estão sem preço'}. O total arquivado incluirá apenas os preços informados. A lista atual será limpa.`
+        : 'Os itens serão guardados no histórico e a lista atual será limpa.',
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Arquivar mês',
@@ -588,7 +603,9 @@
       entry.items.forEach((item) => {
         const row = document.createElement('li');
         row.className = 'list-group-item';
-        const amount = `${String(item.boughtQuantity).replace('.', ',')} × ${formatCurrency(item.pricePerUnit)} = ${formatCurrency(item.boughtQuantity * item.pricePerUnit)}`;
+        const amount = Number.isFinite(item.pricePerUnit)
+          ? `${String(item.boughtQuantity).replace('.', ',')} × ${formatCurrency(item.pricePerUnit)} = ${formatCurrency(item.boughtQuantity * item.pricePerUnit)}`
+          : `${String(item.boughtQuantity).replace('.', ',')} × preço pendente`;
         row.textContent = `${item.name} — ${amount} — ${item.bought ? 'Pego' : 'Não pego'}`;
         list.appendChild(row);
       });
@@ -689,7 +706,7 @@
   }
 
   function csvNumber(value) {
-    return value.toFixed(2).replace('.', ',');
+    return Number.isFinite(value) ? value.toFixed(2).replace('.', ',') : '';
   }
 
   function exportMonthToCSV(index) {
@@ -699,8 +716,8 @@
     const rows = ['Produto;Quantidade;Valor unitário (R$);Subtotal (R$);Pego;Incluído no total (R$)'];
     if (Array.isArray(entry.items)) {
       entry.items.forEach((item) => {
-        const subtotal = item.boughtQuantity * item.pricePerUnit;
-        const included = entry.totalMode === 'allItems' || item.bought ? subtotal : 0;
+        const subtotal = Number.isFinite(item.pricePerUnit) ? item.boughtQuantity * item.pricePerUnit : null;
+        const included = subtotal === null ? null : (entry.totalMode === 'allItems' || item.bought ? subtotal : 0);
         rows.push([
           csvText(item.name),
           String(item.boughtQuantity).replace('.', ','),
@@ -757,7 +774,7 @@
     const validItem = (item) => item && (typeof item.id === 'string' || typeof item.id === 'number')
       && typeof item.name === 'string' && typeof item.bought === 'boolean'
       && Number.isFinite(item.boughtQuantity) && item.boughtQuantity >= 0
-      && Number.isFinite(item.pricePerUnit) && item.pricePerUnit >= 0;
+      && (item.pricePerUnit === null || (Number.isFinite(item.pricePerUnit) && item.pricePerUnit >= 0));
 
     return backup && backup.format === 'mercadinho-do-mes' && backup.version === 1
       && validMonth(backup.currentMonth) && Array.isArray(backup.currentMonth.items)
@@ -874,7 +891,8 @@
           document.getElementById('editItemId').value = id;
           document.getElementById('editItemName').value = item.name;
           document.getElementById('editItemQuantity').value = String(item.boughtQuantity).replace('.', ',');
-          document.getElementById('editItemPrice').value = item.pricePerUnit.toFixed(2).replace('.', ',');
+          document.getElementById('editItemPrice').value = Number.isFinite(item.pricePerUnit)
+            ? item.pricePerUnit.toFixed(2).replace('.', ',') : '';
           const modal = new bootstrap.Modal(document.getElementById('editItemModal'));
           modal.show();
         }

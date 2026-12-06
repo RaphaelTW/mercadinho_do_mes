@@ -319,6 +319,57 @@ test('compras repetidas somam subtotais de preços diferentes mesmo sem marcar P
   assert.equal(saved[0].pricePerUnit, 5);
 });
 
+test('produto pode ser adicionado sem preço e atualizado no mercado', () => {
+  const app = openApp({ current: { year: 2026, month: 11, items: [] } });
+  app.elements.get('newItemName').value = 'Sabonete';
+  app.elements.get('newItemQuantity').value = '2';
+  app.elements.get('newItemPrice').value = '';
+  app.elements.get('addItemForm').submit({ preventDefault() {} });
+
+  const container = app.elements.get('itemsContainer');
+  assert.equal(JSON.parse(app.storage.get('shoppingCurrentMonth')).items[0].pricePerUnit, null);
+  assert.match(container.children[0].children[0].children[2].children[0].children[0].textContent, /preço pendente/);
+  assert.equal(app.elements.get('totalLabel').textContent, 'Total informado:');
+  assert.match(app.elements.get('pendingPricesMessage').textContent, /1 produto sem preço/);
+
+  const checkbox = container.children[0].children[0].children[1].children[0].children[0];
+  checkbox.checked = true;
+  container.change({ target: checkbox });
+  assert.equal(container.children[0].children[0].children[1].children[0].children[0].checked, true);
+
+  const editButton = container.children[0].children[0].children[3].children[0];
+  container.click({ target: { closest: () => editButton } });
+  assert.equal(app.elements.get('editItemPrice').value, '');
+  app.elements.get('editItemPrice').value = '2,50';
+  app.elements.get('saveEditBtn').click();
+
+  assert.equal(JSON.parse(app.storage.get('shoppingCurrentMonth')).items[0].pricePerUnit, 2.5);
+  assert.equal(JSON.parse(app.storage.get('shoppingCurrentMonth')).items[0].bought, true);
+  assert.equal(app.elements.get('totalAmount').textContent, 'R$ 5,00');
+  assert.equal(app.elements.get('totalLabel').textContent, 'Total a pagar:');
+  assert.equal(app.elements.get('pendingPricesMessage').textContent, '');
+});
+
+test('arquivamento avisa sobre preço pendente e CSV mantém a célula vazia', async () => {
+  const unpriced = { ...current.items[0], pricePerUnit: null, bought: false };
+  const app = openApp({ current: { ...current, items: [unpriced] } });
+  await app.elements.get('archiveMonthBtn').click();
+
+  assert.match(app.alerts[0].text, /1 produto está sem preço/);
+  const archived = JSON.parse(app.storage.get('shoppingHistory'))[0];
+  assert.equal(archived.total, 0);
+  assert.equal(archived.items[0].pricePerUnit, null);
+
+  const viewButton = { dataset: { index: '0' }, classList: { contains: (name) => name === 'view-history' } };
+  app.elements.get('historyBody').click({ target: { closest: () => viewButton } });
+  assert.match(app.elements.get('historyDetailsBody').children[1].children[0].textContent, /preço pendente/);
+
+  const button = { dataset: { index: '0' }, classList: { contains: (name) => name === 'export-month-csv' } };
+  app.elements.get('historyBody').click({ target: { closest: () => button } });
+  const csv = await app.downloads[0].blob.text();
+  assert.match(csv, /"Arroz";2;;;Não;/);
+});
+
 test('cadastro exige quantidade e valor válidos', () => {
   const app = openApp({ current: { year: 2026, month: 11, items: [] } });
   app.elements.get('newItemName').value = 'Arroz';
@@ -440,6 +491,22 @@ test('restaurar backup substitui os dados somente após confirmação', async ()
   assert.deepEqual(JSON.parse(app.storage.get('shoppingHistory')), backup.history);
   assert.equal(input.value, '');
   assert.match(app.elements.get('itemsContainer').children[0].textContent, /Nenhum item/);
+});
+
+test('backup aceita produto sem preço e mantém o total parcial', async () => {
+  const backup = {
+    format: 'mercadinho-do-mes', version: 1,
+    currentMonth: { year: 2026, month: 11, items: [{ ...current.items[0], pricePerUnit: null }] },
+    history: [],
+  };
+  const app = openApp({ current });
+  const input = app.elements.get('backupFileInput');
+  input.files = [{ text: async () => JSON.stringify(backup) }];
+  await input.change();
+
+  assert.equal(JSON.parse(app.storage.get('shoppingCurrentMonth')).items[0].pricePerUnit, null);
+  assert.equal(app.elements.get('totalLabel').textContent, 'Total informado:');
+  assert.match(app.elements.get('pendingPricesMessage').textContent, /1 produto sem preço/);
 });
 
 test('cancelar ou selecionar backup inválido mantém os dados', async () => {

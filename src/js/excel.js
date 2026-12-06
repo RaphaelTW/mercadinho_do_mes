@@ -69,15 +69,21 @@
         sheet.getCell('B6').font = { name: 'Arial', size: 10, italic: true };
         const rows = entry.items.map((item, itemIndex) => {
           const row = 8 + itemIndex;
-          const subtotal = item.boughtQuantity * item.pricePerUnit;
+          const subtotal = Number.isFinite(item.pricePerUnit)
+            ? item.boughtQuantity * item.pricePerUnit : null;
           const included = entry.totalMode === 'allItems' || item.bought;
           return [
             item.name,
             item.boughtQuantity,
             item.pricePerUnit,
-            { formula: `C${row}*D${row}`, result: subtotal },
+            { formula: `IF(D${row}="","",C${row}*D${row})`, result: subtotal === null ? '' : subtotal },
             item.bought ? 'Sim' : 'Não',
-            { formula: entry.totalMode === 'allItems' ? `E${row}` : `IF(F${row}="Sim",E${row},0)`, result: included ? subtotal : 0 },
+            {
+              formula: entry.totalMode === 'allItems'
+                ? `IF(E${row}="","",E${row})`
+                : `IF(E${row}="","",IF(F${row}="Sim",E${row},0))`,
+              result: subtotal === null ? '' : (included ? subtotal : 0),
+            },
           ];
         });
         sheet.addTable({
@@ -106,7 +112,7 @@
             error: 'Informe uma quantidade maior que zero.',
           };
           sheet.getCell(`D${row}`).dataValidation = {
-            type: 'decimal', operator: 'greaterThanOrEqual', formulae: [0], showErrorMessage: true,
+            type: 'decimal', operator: 'greaterThanOrEqual', formulae: [0], allowBlank: true, showErrorMessage: true,
             error: 'Informe um valor igual ou maior que zero.',
           };
           sheet.getCell(`F${row}`).dataValidation = {

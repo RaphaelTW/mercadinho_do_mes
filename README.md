@@ -9,13 +9,14 @@ Use gratuitamente em [raphaeltw.github.io/mercadinho_do_mes](https://raphaeltw.g
 ## ✨ Principais Melhorias
 
 ### 1. **Produto com Quantidade e Valor**
-- Ao adicionar, informe o nome do produto, a quantidade e o valor unitário
-- Cada linha mostra o valor unitário e o subtotal (`quantidade × valor unitário`)
+- Ao criar a lista, informe o nome e a quantidade; o valor unitário pode ficar vazio até você chegar ao mercado
+- Cada linha mostra "preço pendente" enquanto não há valor e, depois, o subtotal (`quantidade × valor unitário`)
 - É possível cadastrar o mesmo produto novamente com outro valor unitário
 
 ### 2. **Total a Pagar**
 - Cada produto mostra quantidade, valor unitário e subtotal
-- O total a pagar soma todos os subtotais da lista, inclusive itens ainda não marcados como "Pego"
+- Enquanto houver itens sem preço, o sistema mostra o total informado e quantos preços faltam
+- Quando todos os preços são preenchidos, o total a pagar soma todos os subtotais da lista, inclusive itens ainda não marcados como "Pego"
 - "Pego" acompanha o andamento da compra sem alterar o valor a pagar
 - Ao arquivar, o total do mês e os itens ficam no histórico; a lista atual é limpa
 
@@ -49,12 +50,12 @@ Use gratuitamente em [raphaeltw.github.io/mercadinho_do_mes](https://raphaeltw.g
 ## 🚀 Como Usar
 
 ### Adicionar Item
-1. Digite o nome do produto, a quantidade e o valor unitário
+1. Digite o nome e a quantidade; deixe o valor unitário vazio se ainda não souber o preço
 2. Clique em "Adicionar" ou pressione Enter
-3. O item aparece na lista com valor unitário e subtotal, ainda como "não pego"
+3. O item aparece como "preço pendente" até você informar o valor pelo botão de editar
 
 ### Marcar Item como Pego
-1. Clique no checkbox "Pego" ao lado do item
+1. Ao pegar o produto no mercado, marque "Pego" e informe o preço unitário pelo botão de editar; você pode fazer isso em qualquer ordem
 2. O item fica marcado como comprado; o total a pagar continua somando toda a lista
 3. Para outra compra do mesmo produto a outro preço, adicione uma nova linha
 
@@ -80,6 +81,8 @@ Use gratuitamente em [raphaeltw.github.io/mercadinho_do_mes](https://raphaeltw.g
 3. O total e uma cópia dos itens serão guardados no mês atual do calendário, e a lista será limpa
 
 Se a lista tiver sido iniciada meses atrás, o arquivamento ainda usa o mês atual. Uma nova lista criada após arquivar continua no mês atual até o calendário mudar.
+
+Se houver itens sem preço, a confirmação avisa que o total arquivado incluirá apenas os valores informados.
 
 ### Consultar Mês Arquivado
 1. Clique no ícone de olho ao lado do mês no histórico
@@ -119,7 +122,7 @@ Os CSVs servem para analisar os totais e os produtos arquivados. Use o backup JS
   name: "Nome do Item",
   bought: false,
   boughtQuantity: 2,
-  pricePerUnit: 5.50,
+  pricePerUnit: null, // até informar o preço; depois, por exemplo, 5.50
   createdAt: timestamp,
   boughtAt: null
 }

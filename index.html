@@ -28,7 +28,7 @@
         "inLanguage": "pt-BR",
         "applicationCategory": "LifestyleApplication",
         "operatingSystem": "Qualquer navegador moderno",
-        "softwareVersion": "4.5.96",
+        "softwareVersion": "4.5.97",
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" }
       }
@@ -98,8 +98,8 @@
               <input type="text" inputmode="decimal" class="form-control" id="newItemQuantity" value="1" />
             </div>
             <div class="col-6 col-sm-3">
-              <label for="newItemPrice" class="form-label">Valor unitário (R$)</label>
-              <input type="text" inputmode="decimal" class="form-control" id="newItemPrice" placeholder="0,00" />
+              <label for="newItemPrice" class="form-label">Valor unitário (R$) — opcional</label>
+              <input type="text" inputmode="decimal" class="form-control" id="newItemPrice" placeholder="Preencha no mercado" />
             </div>
             <div class="col-12 col-sm-2 d-flex align-items-end">
               <button type="submit" class="btn btn-primary w-100" id="addItemBtn">
@@ -141,9 +141,10 @@
         <!-- Card total sempre visível -->
         <div class="card-footer bg-transparent">
           <div class="d-flex justify-content-between align-items-center">
-            <span class="fw-bold">Total a pagar:</span>
+            <span class="fw-bold" id="totalLabel">Total a pagar:</span>
             <span class="h4 mb-0" id="totalAmount">R$ 0,00</span>
           </div>
+          <p class="text-muted small mb-0 mt-1" id="pendingPricesMessage" role="status"></p>
         </div>
       </div>
 
@@ -214,9 +215,9 @@
       </div>
       <section class="mt-4" aria-labelledby="howItWorksTitle">
         <h2 class="h5" id="howItWorksTitle">Como usar a lista de compras</h2>
-        <p class="text-muted mb-0">Informe produto, quantidade e preço unitário. Cada item mostra seu subtotal e o total a pagar soma toda a lista. Ao terminar o mês, arquive a compra para consultar os gastos e exportar CSV ou Excel.</p>
+        <p class="text-muted mb-0">Informe produto e quantidade para começar. No mercado, adicione o preço unitário de cada item pelo botão de editar; então você verá os subtotais e o total a pagar. Ao terminar o mês, arquive a compra para consultar os gastos e exportar CSV ou Excel.</p>
       </section>
-      <footer class="text-muted small mt-4 mb-2">Mercadinho do Mês é gratuito. <a href="apoio.html">Apoie o projeto, se quiser.</a> Versão 4.5.96.</footer>
+      <footer class="text-muted small mt-4 mb-2">Mercadinho do Mês é gratuito. <a href="apoio.html">Apoie o projeto, se quiser.</a> Versão 4.5.97.</footer>
     </div>
 
     <!-- Modal para editar item -->
@@ -279,7 +280,7 @@
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
     <!-- Scripts -->
-    <script src="src/js/excel.js"></script>
-    <script src="src/js/index.js?v=4.5.96"></script>
+    <script src="src/js/excel.js?v=4.5.97"></script>
+    <script src="src/js/index.js?v=4.5.97"></script>
   </body>
 </html>

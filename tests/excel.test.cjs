@@ -53,8 +53,8 @@ test('Excel contém resumo, abas mensais, filtros e fórmulas editáveis', () =>
   assert.equal(month.tables.length, 1);
   assert.equal(month.tables[0].columns[0].filterButton, true);
   assert.deepEqual(month.tables[0].rows[0].slice(0, 3), ['Sabonete', 2, 2.5]);
-  assert.deepEqual(month.tables[0].rows[0][3], { formula: 'C8*D8', result: 5 });
-  assert.deepEqual(month.tables[0].rows[0][5], { formula: 'E8', result: 5 });
+  assert.deepEqual(month.tables[0].rows[0][3], { formula: 'IF(D8="","",C8*D8)', result: 5 });
+  assert.deepEqual(month.tables[0].rows[0][5], { formula: 'IF(E8="","",E8)', result: 5 });
   assert.equal(month.getCell('G5').value.result, 5);
   assert.equal(summary.getCell('C9').value.result, 5);
   assert.match(summary.getCell('D9').value, /06\/12\/2026/);
@@ -73,5 +73,19 @@ test('meses antigos com itens usam apenas os marcados no total histórico', () =
 
   assert.equal(rows[0][5].result, 5);
   assert.equal(rows[1][5].result, 0);
-  assert.equal(rows[1][5].formula, 'IF(F9="Sim",E9,0)');
+  assert.equal(rows[1][5].formula, 'IF(E9="","",IF(F9="Sim",E9,0))');
+});
+
+test('Excel preserva preço vazio para preencher depois', () => {
+  const history = [{ year: 2026, month: 11, total: 0, totalMode: 'allItems', items: [
+    { name: 'Sabonete', boughtQuantity: 2, pricePerUnit: null, bought: false },
+  ] }];
+  const workbook = createWorkbook(history, { Workbook });
+  const sheet = workbook.getWorksheet('M2026-12');
+  const row = sheet.tables[0].rows[0];
+
+  assert.equal(row[2], null);
+  assert.equal(row[3].result, '');
+  assert.equal(row[5].result, '');
+  assert.equal(sheet.getCell('D8').dataValidation.allowBlank, true);
 });

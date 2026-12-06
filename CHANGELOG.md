@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## v4.5.97 — 2026-12-06
+
+- Produtos podem ser adicionados com valor unitário vazio e receber o preço depois, na edição.
+- A lista indica preços pendentes e identifica o total informado como parcial até todos os valores serem preenchidos.
+- Arquivamento, CSV, backup e Excel preservam preços ainda não informados sem tratá-los como preços zero.
+
 ## v4.5.96 — 2026-12-06
 
 - O histórico mantém o mês/ano originalmente salvo e mostra a data e hora completas dos novos arquivamentos.
