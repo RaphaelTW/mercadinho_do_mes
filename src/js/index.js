@@ -69,7 +69,23 @@
     return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
+  function isValidArchiveDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  }
+
+  function dateToInput(date) {
+    if (Number.isNaN(date.getTime())) return '';
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
   function formatArchivedAt(entry) {
+    if (entry.archivedDate && isValidArchiveDate(entry.archivedDate)) {
+      const [year, month, day] = entry.archivedDate.split('-');
+      return `${day}/${month}/${year}`;
+    }
     if (!entry.archivedAt) return 'Data não registrada';
     const date = new Date(entry.archivedAt);
     if (Number.isNaN(date.getTime())) return 'Data não registrada';
@@ -353,6 +369,9 @@
             <button class="btn btn-sm btn-outline-primary view-history" data-index="${index}" title="Ver itens" aria-label="Ver itens de ${formatMonthYear(entry.year, entry.month)}">
               <i class="bi bi-eye"></i>
             </button>
+            <button class="btn btn-sm btn-outline-primary edit-history-date" data-index="${index}" title="Corrigir mês e data" aria-label="Corrigir mês e data de ${formatMonthYear(entry.year, entry.month)}">
+              <i class="bi bi-calendar-event"></i>
+            </button>
             <button class="btn btn-sm btn-outline-secondary export-month-csv" data-index="${index}" title="Exportar CSV do mês" aria-label="Exportar CSV de ${formatMonthYear(entry.year, entry.month)}">
               <i class="bi bi-filetype-csv"></i>
             </button>
@@ -615,6 +634,52 @@
     new bootstrap.Modal(document.getElementById('historyDetailsModal')).show();
   }
 
+  function editHistoryDate(index) {
+    const entry = history[index];
+    if (!entry) return;
+    document.getElementById('historyEditIndex').value = String(index);
+    document.getElementById('historyEditMonth').value = `${entry.year}-${String(entry.month + 1).padStart(2, '0')}`;
+    document.getElementById('historyEditDate').value = entry.archivedDate
+      || (entry.archivedAt ? dateToInput(new Date(entry.archivedAt)) : '');
+    new bootstrap.Modal(document.getElementById('editHistoryDateModal')).show();
+  }
+
+  function saveHistoryDate() {
+    const index = Number(document.getElementById('historyEditIndex').value);
+    const entry = history[index];
+    if (!Number.isInteger(index) || !entry) return false;
+
+    const monthValue = document.getElementById('historyEditMonth').value;
+    const dateValue = document.getElementById('historyEditDate').value;
+    const monthMatch = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(monthValue);
+    if (!monthMatch || Number(monthMatch[1]) < 1000) {
+      Swal.fire({ icon: 'warning', title: 'Mês inválido', text: 'Selecione o mês e o ano das compras.' });
+      return false;
+    }
+    if (dateValue && !isValidArchiveDate(dateValue)) {
+      Swal.fire({ icon: 'warning', title: 'Data inválida', text: 'Informe uma data de arquivamento válida ou deixe o campo vazio.' });
+      return false;
+    }
+
+    const updated = { ...entry, year: Number(monthMatch[1]), month: Number(monthMatch[2]) - 1 };
+    const recordedDate = entry.archivedAt ? dateToInput(new Date(entry.archivedAt)) : '';
+    if (dateValue && dateValue !== recordedDate) updated.archivedDate = dateValue;
+    else delete updated.archivedDate;
+
+    const nextHistory = [...history];
+    nextHistory[index] = updated;
+    try {
+      localStorage.setItem('shoppingHistory', JSON.stringify(nextHistory));
+    } catch (error) {
+      Swal.fire({ icon: 'error', title: 'Não foi possível salvar', text: 'Verifique o armazenamento do navegador e tente novamente.' });
+      return false;
+    }
+    history = nextHistory;
+    renderHistory();
+    Swal.fire({ icon: 'success', title: 'Mês corrigido!' });
+    return true;
+  }
+
   // ----- Deletar entrada do histórico -----
   function deleteHistoryEntry(index) {
     if (!history[index]) return;
@@ -678,7 +743,7 @@
     sorted.forEach((entry) => {
       const monthYear = formatMonthYear(entry.year, entry.month);
       const total = entry.total.toFixed(2).replace('.', ',');
-      rows.push(`${monthYear};${entry.archivedAt ? formatArchivedAt(entry) : ''};${total}`);
+      rows.push(`${monthYear};${entry.archivedAt || entry.archivedDate ? formatArchivedAt(entry) : ''};${total}`);
     });
 
     const sum = history.reduce((acc, entry) => acc + entry.total, 0);
@@ -783,6 +848,7 @@
       && backup.history.every((entry) => validMonth(entry)
         && Number.isFinite(entry.total) && entry.total >= 0
         && (entry.archivedAt === undefined || (typeof entry.archivedAt === 'string' && Number.isFinite(Date.parse(entry.archivedAt))))
+        && (entry.archivedDate === undefined || (typeof entry.archivedDate === 'string' && isValidArchiveDate(entry.archivedDate)))
         && (entry.items === undefined || (Array.isArray(entry.items) && entry.items.every(validItem))));
   }
 
@@ -914,18 +980,26 @@
     document.getElementById('archiveMonthBtn').addEventListener('click', archiveMonth);
     document.getElementById('toggleHistoryChartBtn').addEventListener('click', toggleHistoryChart);
 
-    // Histórico: consulta, exportação mensal e exclusão
+    // Histórico: consulta, correção de data, exportação mensal e exclusão
     document.getElementById('historyBody').addEventListener('click', (e) => {
-      const btn = e.target.closest('button.view-history, button.export-month-csv, button.delete-history');
+      const btn = e.target.closest('button.view-history, button.edit-history-date, button.export-month-csv, button.delete-history');
       if (btn) {
         const index = Number(btn.dataset.index);
         if (btn.classList.contains('view-history')) {
           viewHistoryEntry(index);
+        } else if (btn.classList.contains('edit-history-date')) {
+          editHistoryDate(index);
         } else if (btn.classList.contains('export-month-csv')) {
           exportMonthToCSV(index);
         } else {
           deleteHistoryEntry(index);
         }
+      }
+    });
+
+    document.getElementById('saveHistoryDateBtn').addEventListener('click', () => {
+      if (saveHistoryDate()) {
+        bootstrap.Modal.getInstance(document.getElementById('editHistoryDateModal')).hide();
       }
     });
 

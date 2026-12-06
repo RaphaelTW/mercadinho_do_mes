@@ -28,7 +28,7 @@
         "inLanguage": "pt-BR",
         "applicationCategory": "LifestyleApplication",
         "operatingSystem": "Qualquer navegador moderno",
-        "softwareVersion": "4.5.97",
+        "softwareVersion": "4.5.98",
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" }
       }
@@ -217,7 +217,7 @@
         <h2 class="h5" id="howItWorksTitle">Como usar a lista de compras</h2>
         <p class="text-muted mb-0">Informe produto e quantidade para começar. No mercado, adicione o preço unitário de cada item pelo botão de editar; então você verá os subtotais e o total a pagar. Ao terminar o mês, arquive a compra para consultar os gastos e exportar CSV ou Excel.</p>
       </section>
-      <footer class="text-muted small mt-4 mb-2">Mercadinho do Mês é gratuito. <a href="apoio.html">Apoie o projeto, se quiser.</a> Versão 4.5.97.</footer>
+      <footer class="text-muted small mt-4 mb-2">Mercadinho do Mês é gratuito. <a href="apoio.html">Apoie o projeto, se quiser.</a> Versão 4.5.98.</footer>
     </div>
 
     <!-- Modal para editar item -->
@@ -274,13 +274,41 @@
       </div>
     </div>
 
+    <!-- Modal para corrigir o mês e a data de um registro antigo -->
+    <div class="modal fade" id="editHistoryDateModal" tabindex="-1" aria-labelledby="editHistoryDateTitle" aria-hidden="true">
+      <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="editHistoryDateTitle">Corrigir mês e data</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body">
+            <p class="small text-muted">O mês das compras pode ser diferente do dia em que você arquivou a lista.</p>
+            <div class="mb-3">
+              <label for="historyEditMonth" class="form-label">Mês das compras</label>
+              <input type="month" class="form-control" id="historyEditMonth" required />
+            </div>
+            <div>
+              <label for="historyEditDate" class="form-label">Data do arquivamento (se souber)</label>
+              <input type="date" class="form-control" id="historyEditDate" />
+            </div>
+            <input type="hidden" id="historyEditIndex" />
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" class="btn btn-primary" id="saveHistoryDateBtn">Salvar correção</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
     <!-- Scripts -->
-    <script src="src/js/excel.js?v=4.5.97"></script>
-    <script src="src/js/index.js?v=4.5.97"></script>
+    <script src="src/js/excel.js?v=4.5.98"></script>
+    <script src="src/js/index.js?v=4.5.98"></script>
   </body>
 </html>

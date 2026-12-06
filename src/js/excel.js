@@ -7,6 +7,10 @@
   }
 
   function archiveDate(entry) {
+    if (typeof entry.archivedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.archivedDate)) {
+      const [year, month, day] = entry.archivedDate.split('-');
+      return `${day}/${month}/${year}`;
+    }
     if (!entry.archivedAt) return 'Data não registrada';
     const date = new Date(entry.archivedAt);
     if (Number.isNaN(date.getTime())) return 'Data não registrada';

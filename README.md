@@ -90,6 +90,8 @@ Se houver itens sem preço, a confirmação avisa que o total arquivado incluir�
 
 Registros antigos mantêm o mês/ano gravado. Quando não existe uma data exata salva, o histórico mostra "Data não registrada", sem inventar um dia.
 
+Se um registro antigo ficou no mês errado, clique no ícone de calendário na coluna **Ações**. Ajuste o **mês das compras** e, se souber, informe a **data do arquivamento**. Os itens e o total são preservados; o gráfico e as exportações passam a usar o mês corrigido.
+
 ### Ver gráfico de gastos
 1. Clique em "Gráfico de gastos", ao lado de "Arquivar mês e começar novo"
 2. Compare os totais arquivados em barras, por mês, do mais antigo ao mais recente
@@ -143,6 +145,8 @@ Os CSVs servem para analisar os totais e os produtos arquivados. Use o backup JS
   { year: 2025, month: 3, total: 450.75, totalMode: "allItems", archivedAt: "2025-04-06T15:30:00.000Z", items: [...] }
 ]
 ```
+
+Registros anteriores podem não ter `archivedAt`. Quando você informa manualmente apenas o dia, o sistema grava `archivedDate` no formato `AAAA-MM-DD`.
 
 ## 🎨 Customização
 

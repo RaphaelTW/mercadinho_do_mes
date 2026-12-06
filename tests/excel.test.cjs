@@ -89,3 +89,12 @@ test('Excel preserva preço vazio para preencher depois', () => {
   assert.equal(row[5].result, '');
   assert.equal(sheet.getCell('D8').dataValidation.allowBlank, true);
 });
+
+test('Excel usa a data preenchida manualmente em registro antigo', () => {
+  const workbook = createWorkbook([
+    { year: 2026, month: 4, total: 25, archivedDate: '2026-12-06' },
+  ], { Workbook });
+
+  assert.equal(workbook.getWorksheet('Resumo').getCell('D8').value, '06/12/2026');
+  assert.match(workbook.getWorksheet('M2026-05').getCell('B4').value, /06\/12\/2026/);
+});

@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## v4.5.98 — 2026-12-06
+
+- Cada registro do histórico pode ter o mês das compras corrigido manualmente, preservando itens e total.
+- A data do arquivamento pode ser preenchida nos registros antigos quando o usuário souber o dia; datas desconhecidas continuam sem data inventada.
+- Tabela, gráfico, CSV, Excel e backup passam a refletir a correção salva.
+
 ## v4.5.97 — 2026-12-06
 
 - Produtos podem ser adicionados com valor unitário vazio e receber o preço depois, na edição.

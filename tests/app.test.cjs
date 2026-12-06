@@ -241,6 +241,85 @@ test('registros antigos informam que os itens não foram salvos', () => {
   assert.match(app.elements.get('historyDetailsBody').children[1].textContent, /não foram salvos/);
 });
 
+test('permite corrigir o mês de um registro antigo sem inventar a data', async () => {
+  const original = { year: 2026, month: 4, total: 25, items: [current.items[0]] };
+  const charts = [];
+  class Chart {
+    constructor(canvas, config) { charts.push(config); }
+    destroy() {}
+  }
+  const app = openApp({ current, history: [original], chartRuntime: { Chart } });
+  const button = { dataset: { index: '0' }, classList: { contains: (name) => name === 'edit-history-date' } };
+  app.elements.get('historyBody').click({ target: { closest: () => button } });
+
+  assert.equal(app.elements.get('historyEditMonth').value, '2026-05');
+  assert.equal(app.elements.get('historyEditDate').value, '');
+  app.elements.get('historyEditMonth').value = '2026-12';
+  app.elements.get('saveHistoryDateBtn').click();
+
+  const corrected = JSON.parse(app.storage.get('shoppingHistory'))[0];
+  assert.equal(corrected.year, 2026);
+  assert.equal(corrected.month, 11);
+  assert.equal(corrected.archivedDate, undefined);
+  assert.equal(corrected.total, 25);
+  assert.deepEqual(corrected.items, original.items);
+  assert.match(app.elements.get('historyBody').innerHTML, /Dezembro de 2026.*Data não registrada/s);
+
+  app.elements.get('exportHistoryBtn').click();
+  const csv = await app.downloads[0].blob.text();
+  assert.match(csv, /Dezembro de 2026;;25,00/);
+
+  app.elements.get('toggleHistoryChartBtn').click();
+  assert.match(charts[0].data.labels[0], /Dezembro de 2026/);
+});
+
+test('data antiga informada manualmente aparece no histórico e no CSV', async () => {
+  const app = openApp({ current, history: [{ year: 2026, month: 4, total: 25 }] });
+  const button = { dataset: { index: '0' }, classList: { contains: (name) => name === 'edit-history-date' } };
+  app.elements.get('historyBody').click({ target: { closest: () => button } });
+  app.elements.get('historyEditMonth').value = '2026-05';
+  app.elements.get('historyEditDate').value = '2026-12-06';
+  app.elements.get('saveHistoryDateBtn').click();
+
+  const corrected = JSON.parse(app.storage.get('shoppingHistory'))[0];
+  assert.equal(corrected.month, 4);
+  assert.equal(corrected.archivedDate, '2026-12-06');
+  assert.match(app.elements.get('historyBody').innerHTML, /Maio de 2026.*06\/12\/2026/s);
+  app.elements.get('exportHistoryBtn').click();
+  assert.match(await app.downloads[0].blob.text(), /Maio de 2026;06\/12\/2026;25,00/);
+
+  app.elements.get('exportBackupBtn').click();
+  const backup = JSON.parse(await app.downloads[1].blob.text());
+  assert.equal(backup.history[0].archivedDate, '2026-12-06');
+});
+
+test('correção recusa datas impossíveis sem alterar o histórico', () => {
+  const original = [{ year: 2026, month: 4, total: 25 }];
+  const app = openApp({ current, history: original });
+  const button = { dataset: { index: '0' }, classList: { contains: (name) => name === 'edit-history-date' } };
+  app.elements.get('historyBody').click({ target: { closest: () => button } });
+  app.elements.get('historyEditMonth').value = '2026-12';
+  app.elements.get('historyEditDate').value = '2026-02-30';
+  app.elements.get('saveHistoryDateBtn').click();
+
+  assert.deepEqual(JSON.parse(app.storage.get('shoppingHistory')), original);
+  assert.ok(app.alerts.some((alert) => alert.title === 'Data inválida'));
+});
+
+test('corrigir só o mês preserva o horário já registrado', () => {
+  const archivedAt = '2026-12-06T15:00:00.000Z';
+  const app = openApp({ current, history: [{ year: 2026, month: 11, total: 10, archivedAt }] });
+  const button = { dataset: { index: '0' }, classList: { contains: (name) => name === 'edit-history-date' } };
+  app.elements.get('historyBody').click({ target: { closest: () => button } });
+  app.elements.get('historyEditMonth').value = '2026-11';
+  app.elements.get('saveHistoryDateBtn').click();
+
+  const corrected = JSON.parse(app.storage.get('shoppingHistory'))[0];
+  assert.equal(corrected.month, 10);
+  assert.equal(corrected.archivedAt, archivedAt);
+  assert.equal(corrected.archivedDate, undefined);
+});
+
 test('nome com HTML é exibido como texto ao carregar e ao adicionar', () => {
   const payload = '<img src=x onerror=alert(1)>';
   const initial = { ...current, items: [{ ...current.items[0], name: payload }] };
