@@ -83,7 +83,9 @@ Se a lista tiver sido iniciada meses atrás, o arquivamento ainda usa o mês atu
 
 ### Consultar Mês Arquivado
 1. Clique no ícone de olho ao lado do mês no histórico
-2. Consulte os itens comprados, suas quantidades e preços, além dos itens não pegos
+2. Consulte o mês que foi salvo, a data completa do arquivamento e os itens com suas quantidades e preços
+
+Registros antigos mantêm o mês/ano gravado. Quando não existe uma data exata salva, o histórico mostra "Data não registrada", sem inventar um dia.
 
 ### Ver gráfico de gastos
 1. Clique em "Gráfico de gastos", ao lado de "Arquivar mês e começar novo"
@@ -135,7 +137,7 @@ Os CSVs servem para analisar os totais e os produtos arquivados. Use o backup JS
 ### Histórico
 ```javascript
 [
-  { year: 2025, month: 3, total: 450.75, totalMode: "allItems", items: [...] }
+  { year: 2025, month: 3, total: 450.75, totalMode: "allItems", archivedAt: "2025-04-06T15:30:00.000Z", items: [...] }
 ]
 ```
 

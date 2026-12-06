@@ -69,6 +69,13 @@
     return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
+  function formatArchivedAt(entry) {
+    if (!entry.archivedAt) return 'Data não registrada';
+    const date = new Date(entry.archivedAt);
+    if (Number.isNaN(date.getTime())) return 'Data não registrada';
+    return `${date.toLocaleDateString('pt-BR')} às ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  }
+
   function parseDecimal(value, maxDecimalPlaces) {
     const text = String(value).trim();
     const pattern = new RegExp(`^\\d+(?:[.,]\\d{1,${maxDecimalPlaces}})?$`);
@@ -310,7 +317,7 @@
     const avgSpan = document.getElementById('averageSpending');
 
     if (history.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">Nenhum mês arquivado.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Nenhum mês arquivado.</td></tr>';
       avgSpan.textContent = formatCurrency(0);
       renderSpendingChart();
       return;
@@ -327,6 +334,7 @@
       rows += `
         <tr>
           <td>${formatMonthYear(entry.year, entry.month)}</td>
+          <td>${formatArchivedAt(entry)}</td>
           <td>${formatCurrency(entry.total)}</td>
           <td class="text-end">
             <button class="btn btn-sm btn-outline-primary view-history" data-index="${index}" title="Ver itens" aria-label="Ver itens de ${formatMonthYear(entry.year, entry.month)}">
@@ -510,6 +518,7 @@
       month: archiveMonthIndex,
       total,
       totalMode: 'allItems',
+      archivedAt: today.toISOString(),
       items: currentMonth.items.map((item) => ({ ...item })),
     };
 
@@ -562,7 +571,7 @@
 
     const summary = document.createElement('p');
     summary.className = 'fw-bold mb-3';
-    summary.textContent = `Total do mês: ${formatCurrency(entry.total)}`;
+    summary.textContent = `Total do mês: ${formatCurrency(entry.total)}. Arquivado em: ${formatArchivedAt(entry)}.`;
     body.appendChild(summary);
 
     if (!Array.isArray(entry.items)) {
@@ -648,16 +657,16 @@
 
     const sorted = [...history].sort((a, b) => b.year - a.year || b.month - a.month);
 
-    const rows = ['Mês/Ano;Total do mês'];
+    const rows = ['Mês/Ano;Arquivado em;Total do mês'];
     sorted.forEach((entry) => {
       const monthYear = formatMonthYear(entry.year, entry.month);
       const total = entry.total.toFixed(2).replace('.', ',');
-      rows.push(`${monthYear};${total}`);
+      rows.push(`${monthYear};${entry.archivedAt ? formatArchivedAt(entry) : ''};${total}`);
     });
 
     const sum = history.reduce((acc, entry) => acc + entry.total, 0);
     const average = (sum / history.length).toFixed(2).replace('.', ',');
-    rows.push(`Média geral;${average}`);
+    rows.push(`Média geral;;${average}`);
 
     const date = new Date().toISOString().split('T')[0];
     downloadFile(`\uFEFF${rows.join('\r\n')}\r\n`, 'text/csv;charset=utf-8', `historico-compras-${date}.csv`);
@@ -756,6 +765,7 @@
       && Array.isArray(backup.history)
       && backup.history.every((entry) => validMonth(entry)
         && Number.isFinite(entry.total) && entry.total >= 0
+        && (entry.archivedAt === undefined || (typeof entry.archivedAt === 'string' && Number.isFinite(Date.parse(entry.archivedAt))))
         && (entry.items === undefined || (Array.isArray(entry.items) && entry.items.every(validItem))));
   }
 

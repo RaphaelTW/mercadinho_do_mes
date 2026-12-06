@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## v4.5.96 — 2026-12-06
+
+- O histórico mantém o mês/ano originalmente salvo e mostra a data e hora completas dos novos arquivamentos.
+- Registros anteriores sem data exata mostram “Data não registrada”; a informação também aparece nas exportações CSV e Excel.
+
+## v4.5.95 — 2026-12-06
+
+- O arquivamento passa a usar o mês atual do dispositivo e mantém a nova lista nesse mesmo mês.
+- A URL do JavaScript foi versionada para evitar que navegadores reutilizem o arquivo antigo em cache.
+
 ## v4.5.94 — 2026-12-05
 
 - Incluído gráfico de barras dos gastos mensais com Chart.js, acessível pelo botão ao lado de "Arquivar mês e começar novo".

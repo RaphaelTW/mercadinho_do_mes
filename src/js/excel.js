@@ -6,6 +6,13 @@
     return name.charAt(0).toUpperCase() + name.slice(1);
   }
 
+  function archiveDate(entry) {
+    if (!entry.archivedAt) return 'Data não registrada';
+    const date = new Date(entry.archivedAt);
+    if (Number.isNaN(date.getTime())) return 'Data não registrada';
+    return `${date.toLocaleDateString('pt-BR')} às ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  }
+
   function createWorkbook(history, ExcelJS) {
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'Mercadinho do Mês';
@@ -17,11 +24,13 @@
     summary.getColumn('A').width = 2;
     summary.getColumn('B').width = 25;
     summary.getColumn('C').width = 22;
+    summary.getColumn('D').width = 25;
     summary.getCell('B2').value = 'Gastos por mês';
     summary.getCell('B2').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF233B50' } };
     summary.getCell('B3').value = 'Resumo';
     summary.getCell('B7').value = 'Mês';
     summary.getCell('C7').value = 'Total do mês (R$)';
+    summary.getCell('D7').value = 'Arquivado em';
     summary.getRow(7).font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
     summary.getRow(7).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF233B50' } };
     summary.getCell('B5').value = 'Total dos meses';
@@ -48,6 +57,7 @@
       sheet.getCell('B2').value = `Compras de ${monthName(entry.year, entry.month)}`;
       sheet.getCell('B2').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF233B50' } };
       sheet.getCell('B3').value = sheetName;
+      sheet.getCell('B4').value = `Arquivado em: ${archiveDate(entry)}`;
       sheet.getCell('B5').value = 'Total do mês';
       sheet.getCell('B5').font = { name: 'Arial', size: 10, bold: true };
       sheet.getCell('G5').font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF233B50' } };
@@ -115,13 +125,14 @@
       summary.getCell(`B${summaryRow}`).value = monthName(entry.year, entry.month);
       summary.getCell(`C${summaryRow}`).value = { formula: `'${sheetName}'!G5`, result: entry.total };
       summary.getCell(`C${summaryRow}`).numFmt = moneyFormat;
+      summary.getCell(`D${summaryRow}`).value = archiveDate(entry);
     });
 
     if (sorted.length > 0) {
       const lastRow = 7 + sorted.length;
       const total = sorted.reduce((sum, entry) => sum + entry.total, 0);
       summary.getCell('C5').value = { formula: `SUM(C8:C${lastRow})`, result: total };
-      summary.autoFilter = `B7:C${lastRow}`;
+      summary.autoFilter = `B7:D${lastRow}`;
     } else {
       summary.getCell('C5').value = 0;
     }

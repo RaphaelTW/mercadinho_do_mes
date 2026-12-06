@@ -41,7 +41,7 @@ class Workbook {
 test('Excel contém resumo, abas mensais, filtros e fórmulas editáveis', () => {
   const history = [
     { year: 2025, month: 3, total: 25 },
-    { year: 2026, month: 11, total: 5, totalMode: 'allItems', items: [
+    { year: 2026, month: 11, total: 5, archivedAt: '2026-12-06T12:00:00', totalMode: 'allItems', items: [
       { name: 'Sabonete', boughtQuantity: 2, pricePerUnit: 2.5, bought: false },
     ] },
   ];
@@ -57,6 +57,8 @@ test('Excel contém resumo, abas mensais, filtros e fórmulas editáveis', () =>
   assert.deepEqual(month.tables[0].rows[0][5], { formula: 'E8', result: 5 });
   assert.equal(month.getCell('G5').value.result, 5);
   assert.equal(summary.getCell('C9').value.result, 5);
+  assert.match(summary.getCell('D9').value, /06\/12\/2026/);
+  assert.equal(summary.getCell('D8').value, 'Data não registrada');
   assert.equal(summary.getCell('C5').value.result, 30);
   assert.equal(workbook.getWorksheet('M2025-04').getCell('G5').value, 25);
 });

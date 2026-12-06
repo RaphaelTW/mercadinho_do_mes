@@ -172,6 +172,7 @@ test('arquiva os itens e permite consultar a lista após recarregar', async () =
 
   const savedHistory = JSON.parse(app.storage.get('shoppingHistory'));
   assert.equal(savedHistory[0].total, 10);
+  assert.equal(new Date(savedHistory[0].archivedAt).getDate(), 6);
   assert.deepEqual(savedHistory[0].items, current.items);
   const nextMonth = JSON.parse(app.storage.get('shoppingCurrentMonth'));
   assert.deepEqual({ year: nextMonth.year, month: nextMonth.month, items: nextMonth.items }, { year: 2026, month: 11, items: [] });
@@ -181,7 +182,9 @@ test('arquiva os itens e permite consultar a lista após recarregar', async () =
   reloaded.elements.get('historyBody').click({ target: { closest: () => button } });
 
   assert.equal(reloaded.modal.shown, true);
+  assert.match(reloaded.elements.get('historyBody').innerHTML, /Dezembro de 2026.*06\/12\/2026/s);
   const details = reloaded.elements.get('historyDetailsBody').children;
+  assert.match(details[0].textContent, /Arquivado em: 06\/12\/2026/);
   assert.match(details[1].children[0].textContent, /Arroz.*2.*R\$\s*5,00.*R\$\s*10,00/);
   assert.match(details[1].children[1].textContent, /Feijão.*Não pego/);
 });
@@ -231,6 +234,7 @@ test('falha ao salvar o novo mês mantém os dados anteriores', async () => {
 
 test('registros antigos informam que os itens não foram salvos', () => {
   const app = openApp({ current, history: [{ year: 2025, month: 3, total: 25 }] });
+  assert.match(app.elements.get('historyBody').innerHTML, /Abril de 2025.*Data não registrada/s);
   const button = { dataset: { index: '0' }, classList: { contains: (name) => name === 'view-history' } };
   app.elements.get('historyBody').click({ target: { closest: () => button } });
 
@@ -362,7 +366,7 @@ test('CSV contém números utilizáveis em planilhas pt-BR', async () => {
   const bytes = new Uint8Array(await app.downloads[0].blob.arrayBuffer());
   assert.match(app.downloads[0].filename, /\.csv$/);
   assert.deepEqual(Array.from(bytes.slice(0, 3)), [0xef, 0xbb, 0xbf]);
-  assert.equal(csv, 'Mês/Ano;Total do mês\r\nDezembro de 2026;20,00\r\nNovembro de 2026;12,50\r\nMédia geral;16,25\r\n');
+  assert.equal(csv, 'Mês/Ano;Arquivado em;Total do mês\r\nDezembro de 2026;;20,00\r\nNovembro de 2026;;12,50\r\nMédia geral;;16,25\r\n');
   assert.ok(!csv.includes('R$'));
 });
 
