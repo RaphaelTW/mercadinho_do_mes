@@ -491,9 +491,12 @@
 
   // ----- Arquivar mês -----
   async function archiveMonth() {
+    const today = new Date();
+    const archiveYear = today.getFullYear();
+    const archiveMonthIndex = today.getMonth();
     const confirmation = await Swal.fire({
-      title: `Arquivar ${formatMonthYear(currentMonth.year, currentMonth.month)}?`,
-      text: 'Os itens serão guardados no histórico e um novo mês será iniciado.',
+      title: `Arquivar ${formatMonthYear(archiveYear, archiveMonthIndex)}?`,
+      text: 'Os itens serão guardados no histórico e a lista atual será limpa.',
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Arquivar mês',
@@ -503,18 +506,17 @@
 
     const total = calculateTotal();
     const monthEntry = {
-      year: currentMonth.year,
-      month: currentMonth.month,
+      year: archiveYear,
+      month: archiveMonthIndex,
       total,
       totalMode: 'allItems',
       items: currentMonth.items.map((item) => ({ ...item })),
     };
 
     const nextHistory = [...history, monthEntry];
-    const nextMonth = new Date(currentMonth.year, currentMonth.month + 1, 1);
     const nextCurrentMonth = {
-      year: nextMonth.getFullYear(),
-      month: nextMonth.getMonth(),
+      year: archiveYear,
+      month: archiveMonthIndex,
       items: [],
     };
 

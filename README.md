@@ -77,7 +77,9 @@ Use gratuitamente em [raphaeltw.github.io/mercadinho_do_mes](https://raphaeltw.g
 ### Arquivar Mês
 1. Clique em "Arquivar mês e começar novo"
 2. Confirme o arquivamento
-3. O total e uma cópia dos itens serão guardados no histórico, e um novo mês será iniciado
+3. O total e uma cópia dos itens serão guardados no mês atual do calendário, e a lista será limpa
+
+Se a lista tiver sido iniciada meses atrás, o arquivamento ainda usa o mês atual. Uma nova lista criada após arquivar continua no mês atual até o calendário mudar.
 
 ### Consultar Mês Arquivado
 1. Clique no ícone de olho ao lado do mês no histórico

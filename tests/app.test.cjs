@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'index.js'), 'utf8');
 
-function openApp({ current, history = [], confirmArchive = true, confirmRestore = true, failCurrentSave = false, excelRuntime = {}, chartRuntime = {} }) {
+function openApp({ current, history = [], confirmArchive = true, confirmRestore = true, failCurrentSave = false, excelRuntime = {}, chartRuntime = {}, today = { year: 2026, month: 11, day: 6 } }) {
   const storage = new Map([
     ['shoppingCurrentMonth', JSON.stringify(current)],
     ['shoppingHistory', JSON.stringify(history)],
@@ -88,7 +88,15 @@ function openApp({ current, history = [], confirmArchive = true, confirmRestore 
     },
   };
 
-  vm.runInNewContext(script, { document, localStorage, Swal, bootstrap, console, Date, Blob, URL, setTimeout: (callback) => callback(), ...excelRuntime, ...chartRuntime });
+  class TestDate extends Date {
+    constructor(...args) {
+      if (args.length === 0) super(today.year, today.month, today.day, 12);
+      else super(...args);
+    }
+    static now() { return new Date(today.year, today.month, today.day, 12).getTime(); }
+  }
+
+  vm.runInNewContext(script, { document, localStorage, Swal, bootstrap, console, Date: TestDate, Blob, URL, setTimeout: (callback) => callback(), ...excelRuntime, ...chartRuntime });
   onReady();
   document.getElementById('newItemName');
   document.getElementById('newItemQuantity');
@@ -166,7 +174,7 @@ test('arquiva os itens e permite consultar a lista após recarregar', async () =
   assert.equal(savedHistory[0].total, 10);
   assert.deepEqual(savedHistory[0].items, current.items);
   const nextMonth = JSON.parse(app.storage.get('shoppingCurrentMonth'));
-  assert.deepEqual({ year: nextMonth.year, month: nextMonth.month, items: nextMonth.items }, { year: 2027, month: 0, items: [] });
+  assert.deepEqual({ year: nextMonth.year, month: nextMonth.month, items: nextMonth.items }, { year: 2026, month: 11, items: [] });
 
   const reloaded = openApp({ current: JSON.parse(app.storage.get('shoppingCurrentMonth')), history: savedHistory });
   const button = { dataset: { index: '0' }, classList: { contains: (name) => name === 'view-history' } };
@@ -176,6 +184,33 @@ test('arquiva os itens e permite consultar a lista após recarregar', async () =
   const details = reloaded.elements.get('historyDetailsBody').children;
   assert.match(details[1].children[0].textContent, /Arroz.*2.*R\$\s*5,00.*R\$\s*10,00/);
   assert.match(details[1].children[1].textContent, /Feijão.*Não pego/);
+});
+
+test('arquiva no mês do calendário mesmo que a lista salva esteja em maio', async () => {
+  const app = openApp({ current: { ...current, year: 2026, month: 4 } });
+  await app.elements.get('archiveMonthBtn').click();
+
+  assert.equal(app.alerts[0].title, 'Arquivar Dezembro de 2026?');
+  assert.deepEqual(
+    JSON.parse(app.storage.get('shoppingHistory')).map(({ year, month }) => ({ year, month })),
+    [{ year: 2026, month: 11 }],
+  );
+  assert.deepEqual(JSON.parse(app.storage.get('shoppingCurrentMonth')), { year: 2026, month: 11, items: [] });
+
+  await app.elements.get('archiveMonthBtn').click();
+  assert.equal(app.alerts[2].title, 'Arquivar Dezembro de 2026?');
+});
+
+test('virada do ano usa janeiro atual em vez de avançar o mês salvo', async () => {
+  const app = openApp({ current, today: { year: 2027, month: 0, day: 3 } });
+  await app.elements.get('archiveMonthBtn').click();
+
+  assert.equal(app.alerts[0].title, 'Arquivar Janeiro de 2027?');
+  assert.deepEqual(JSON.parse(app.storage.get('shoppingCurrentMonth')), { year: 2027, month: 0, items: [] });
+  assert.deepEqual(
+    JSON.parse(app.storage.get('shoppingHistory')).map(({ year, month }) => ({ year, month })),
+    [{ year: 2027, month: 0 }],
+  );
 });
 
 test('cancelamento mantém o mês e o histórico', async () => {
